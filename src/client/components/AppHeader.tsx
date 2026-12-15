@@ -1,7 +1,7 @@
-import { BookIcon, BrandMark, MoonIcon, SunIcon, CodeIcon, ShieldIcon, SwapIcon } from './Icons';
+import { BookIcon, BrandMark, MoonIcon, SunIcon, CodeIcon, ShieldIcon, SwapIcon, RouteIcon, ServerIcon } from './Icons';
 import type { Theme } from '../utils/theme';
 
-export type AppView = 'scanner' | 'header-diff' | 'csp-studio';
+export type AppView = 'scanner' | 'multi-route' | 'header-diff' | 'csp-studio' | 'ci-api';
 
 export interface AppHeaderProps {
   theme: Theme;
@@ -55,6 +55,15 @@ export function AppHeader({
             </button>
             <button
               type="button"
+              className={`segment ${view === 'multi-route' ? '[aria-pressed="true"]' : ''}`}
+              onClick={() => onViewChange('multi-route')}
+              aria-pressed={view === 'multi-route'}
+            >
+              <RouteIcon className="h-3.5 w-3.5" />
+              Multi-Route
+            </button>
+            <button
+              type="button"
               className={`segment ${view === 'header-diff' ? '[aria-pressed="true"]' : ''}`}
               onClick={() => onViewChange('header-diff')}
               aria-pressed={view === 'header-diff'}
@@ -70,6 +79,15 @@ export function AppHeader({
             >
               <CodeIcon className="h-3.5 w-3.5" />
               CSP Studio
+            </button>
+            <button
+              type="button"
+              className={`segment ${view === 'ci-api' ? '[aria-pressed="true"]' : ''}`}
+              onClick={() => onViewChange('ci-api')}
+              aria-pressed={view === 'ci-api'}
+            >
+              <ServerIcon className="h-3.5 w-3.5" />
+              CI / API
             </button>
           </div>
 

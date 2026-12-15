@@ -6,11 +6,11 @@
 
 | Field | Value |
 |-------|-------|
-| **Version** | `v1.2.0 — v1.2 Batch Complete: Header Diff + CSP Studio + All Gates Passed` |
+| **Version** | `v1.2.0 — All v1.0 & v1.2 Free Features Complete` |
 | **Last Updated** | `2026-12-15` |
 | **Local Path** | `D:\Development\headervane` |
 | **Live URL** | `https://headervane.loklabs.workers.dev` |
-| **Current Active Milestone** | `v1.2 Batch Complete — Side-by-Side Header Diff + CSP Studio + All 5 Gates Passed` |
+| **Current Active Milestone** | `v1.2 Batch Complete — All v1.2 Free Workbench Features (CSP Studio, Header Diff, Multi-Route, CI/API Workbench) + All 5 Gates Passed` |
 
 ---
 
@@ -62,8 +62,8 @@
 | Interactive Safe CSP Builder + Curated Presets | v1.2 | 🟢 DONE | 2026-12-14 | `src/client/utils/cspBuilder.ts`, `src/client/components/CspBuilder.tsx`, `src/client/components/CspStudio.tsx` |
 | Client-Side Console CSP Violation Patcher | v1.2 | 🟢 DONE | 2026-12-14 | `src/client/utils/cspPatcher.ts`, `src/client/components/CspPatcher.tsx`, `src/client/components/CspStudio.tsx` |
 | Side-by-Side Diff (Header Drift) | v1.2 | 🟢 DONE | 2026-12-15 | `src/client/utils/headerDiff.ts`, `src/client/components/HeaderDiff.tsx`, `src/client/components/AppHeader.tsx`, `src/client/App.tsx`, `tests/header-diff.test.ts` |
-| Multi-Route Scan (3–5 paths) | v1.2 | 🔵 Planned | — | — |
-| Tightly Rate-Limited Free JSON API + `curl` / GitHub Actions Snippet | v1.2 | 🔵 Planned | — | — |
+| Multi-Route Scan (3–5 paths) | v1.2 | 🟢 DONE | 2026-12-15 | `src/client/utils/multiRoute.ts`, `src/client/components/MultiRouteScanner.tsx`, `src/client/components/AppHeader.tsx`, `src/client/App.tsx`, `tests/multi-route.test.ts` |
+| Tightly Rate-Limited Free JSON API + `curl` / GitHub Actions Snippet | v1.2 | 🟢 DONE | 2026-12-15 | `src/client/utils/ciGenerators.ts`, `src/client/components/CiApiWorkbench.tsx`, `src/client/components/AppHeader.tsx`, `src/client/App.tsx`, `tests/ci-generators.test.ts` |
 | **v2.0+ Paid Track (PLANNED v2.0+)** | | | | |
 | High-Limit CI API Keys | v2.0+ | 🔵 Planned | — | — |
 | Scheduled Continuous Monitoring & Drift Alerts | v2.0+ | 🔵 Planned | — | — |
@@ -78,7 +78,7 @@
 | Version | Date | Scope | Notes |
 |---------|------|-------|-------|
 | `v1.0.0` | 2026-12-14 | v1.0 Launch | Initial public release: SSRF-safe fetcher, 100-pt rubric, dual-mode UI, 6 stack-specific fix generators, Copy for AI Agent, VAPT/JSON exports, deep links, self-hosted fonts, A+ self-hardening headers on API + Static Assets via `public/_headers`, WCAG AA accent-solid token, version alignment across package.json/health/footer |
-| `v1.2.0` | 2026-12-15 | v1.2 Batch | Side-by-Side Header Diff (Drift Comparator), Interactive Safe CSP Builder, Client-Side CSP Violation Patcher — all 100% client-side, zero infrastructure cost |
+| `v1.2.0` | 2026-12-15 | v1.2 Batch | Side-by-Side Header Diff (Drift Comparator), Interactive Safe CSP Builder, Client-Side CSP Violation Patcher, Multi-Route Scanner (3–5 paths), CI/API Workbench (curl/GitHub Actions/Node snippets + Free JSON API Reference & Live Playground) — all 100% client-side, zero infrastructure cost |
 | `v2.0.0` | TBD | v2.0+ Paid Track | Paid features |
 | `v0.9.0` | 2026-12-14 | M5 Frontend Complete | 6 Stack-Specific Fix Generators (Cloudflare, Next.js, Vercel, Nginx, Apache, Caddy) with Report-Only CSP default & staged HSTS selector; "Copy for AI / Agent" structured prompt builder; 1-click VAPT Markdown & JSON exports; shareable deep-link copy; all integrated in Dev/Fix view with safe rollout controls |
 | `v0.5.0-alpha` | 2026-12-14 | M5 Part A | Core UI complete: Obsidian & Neon Rose tokens, self-hosted Inter/JetBrains Mono (zero third-party requests), scan hero + accessible URL form, live `/api/scan` wiring, score summary with HOLD WAF banner, dual-mode Dev/Fix + Security/Recon report views, transparent rubric modal, theme persistence, responsible-use/zero-log footer, `/?url=` deep links |
@@ -293,3 +293,39 @@
 - **Root Cause:** Without `global_fetch_strictly_public`, Cloudflare Workers optimizes same-account `fetch()` to internal routing, bypassing the public edge and WAF — breaking self-scans and sibling scans.
 - **Fix:** Added `compatibility_flags: ["global_fetch_strictly_public"]` at top level of `wrangler.jsonc`. Regenerated via `npm run build` — flag present in `dist/headervane/wrangler.json`.
 - **Prevention Rule:** Always enable `global_fetch_strictly_public` when the Worker makes outbound `fetch()` calls to `*.workers.dev` or same-account hostnames. Verify flag in `dist/.../wrangler.json` after build.
+
+### [2026-12-15] Multi-Route Scanner: `validateRoutePaths` checked normalized path instead of raw input for scheme detection
+- **Issue:** The validation function normalized paths first (prepending `/`), then checked for scheme. This meant `https://other.com/login` became `/https://other.com/login` and passed the scheme check, allowing full URLs to slip through.
+- **Root Cause:** Order of operations — normalization happened before scheme validation.
+- **Fix:** Check for scheme on the raw trimmed input BEFORE normalization. Only normalize after confirming it's a relative path.
+- **Prevention Rule:** Validate raw user input for security constraints BEFORE any normalization/transformation. Security checks must run on the original input.
+
+### [2026-12-15] Multi-Route Scanner: Discriminated union type access requires type guards
+- **Issue:** TypeScript errors when accessing `error` or `report` properties on `RouteScanOutcome` discriminated union without proper type narrowing.
+- **Root Cause:** Direct property access on union type without checking the discriminant (`ok` field).
+- **Fix:** Added `isScanSuccess()` and `isScanFailure()` type guard functions. Used them consistently throughout the component instead of checking `outcome.ok` directly.
+- **Prevention Rule:** Always use type guards for discriminated unions. Create reusable guard functions for complex union types used in multiple places.
+
+### [2026-12-15] Multi-Route Scanner: `handleScan` useCallback missing `isCancelled` dependency
+- **Issue:** ESLint `react-hooks/exhaustive-deps` warned about missing `isCancelled` in `handleScan` dependency array because the callback reads `isCancelled` inside the loop.
+- **Root Cause:** The `isCancelled` state is read inside the async callback but wasn't in the dependency array.
+- **Fix:** Added `isCancelled` to the `handleScan` useCallback dependency array. This correctly recreates the callback when the cancel state changes.
+- **Prevention Rule:** Include all state values read inside callbacks in the dependency array, even if they're only read in loops or conditionals.
+
+### [2026-12-15] Multi-Route Scanner: Test assertions must match exact output format (markdown bold, capitalization)
+- **Issue:** Tests failed because they expected plain text but the implementation outputs markdown with bold formatting (`**Base Domain:**`) and capitalized words (`Unify` vs `unify`).
+- **Root Cause:** Test expectations didn't match the actual markdown formatting and capitalization in the generated prompts/reports.
+- **Fix:** Updated test assertions to match the exact output format including markdown bold markers and proper capitalization.
+- **Prevention Rule:** When testing generated output, copy a real example and match it exactly. Don't assume formatting — verify it.
+
+### [2026-12-15] CI/API Workbench: Template literal escaping in generated YAML/TypeScript snippets
+- **Issue:** Generating GitHub Actions YAML and TypeScript snippets as template literals caused escaping conflicts — `${{ }}` GitHub Actions syntax and `${ }` TypeScript template expressions were interpreted by the outer template literal.
+- **Root Cause:** Using a single template literal to generate code that itself contains template expressions.
+- **Fix:** For YAML, built the output as an array of lines joined by newlines to avoid template literal parsing. For TypeScript, used a helper function (`tsTemplateEscape`) to escape backticks, `$`, and `{` in user-supplied values before embedding them in the generated snippet.
+- **Prevention Rule:** When generating code that contains template expressions or `${{ }}` syntax, avoid using template literals for the outer generation; use line arrays or explicit escaping helpers.
+
+### [2026-12-15] CI/API Workbench: URL encoding behavior in generated snippets
+- **Issue:** Test assertions for URL encoding in generated snippets initially failed because the actual encoding (double-encoding via `encodeURIComponent` on the full URL) differed from expected single-encoding.
+- **Root Cause:** The `buildApiScanUrl` function applies `encodeURIComponent` to the entire validated target URL href, which double-encodes already-encoded characters (e.g., `%22` → `%2522`).
+- **Fix:** Updated test expectations to match the actual correct behavior (double-encoding is correct for query parameter values).
+- **Prevention Rule:** When testing generated output with encoding, verify the actual implementation behavior first; don't assume encoding levels — `encodeURIComponent` on a full URL always double-encodes.

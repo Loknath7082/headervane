@@ -11,6 +11,8 @@ import { ScoreSummary } from './components/ScoreSummary';
 import { WafBanner } from './components/WafBanner';
 import { CspStudio } from './components/CspStudio';
 import { HeaderDiff } from './components/HeaderDiff';
+import { MultiRouteScanner } from './components/MultiRouteScanner';
+import { CiApiWorkbench } from './components/CiApiWorkbench';
 import { useScan } from './hooks/useScan';
 import { useTheme } from './hooks/useTheme';
 import { invalidUrlError, type ScanUiError } from './utils/errors';
@@ -61,6 +63,17 @@ function App() {
     },
     [clearError, scan]
   );
+
+  // Handle navigation from MultiRouteScanner to Scanner
+  useEffect(() => {
+    const handleNavigate = (event: CustomEvent<string>) => {
+      const target = event.detail;
+      setView('scanner');
+      runScan(target);
+    };
+    window.addEventListener('multi-route:navigate-to-scanner', handleNavigate as EventListener);
+    return () => window.removeEventListener('multi-route:navigate-to-scanner', handleNavigate as EventListener);
+  }, [runScan]);
 
   useEffect(() => {
     // Guarded by a ref so React StrictMode's double-invoked effect cannot fire
@@ -151,10 +164,14 @@ function App() {
               </div>
             )}
           </>
+        ) : view === 'multi-route' ? (
+          <MultiRouteScanner />
         ) : view === 'header-diff' ? (
           <HeaderDiff />
-        ) : (
+        ) : view === 'csp-studio' ? (
           <CspStudio />
+        ) : (
+          <CiApiWorkbench />
         )}
       </main>
 

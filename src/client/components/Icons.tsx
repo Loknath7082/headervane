@@ -224,6 +224,31 @@ export function MinusIcon({ className }: IconProps) {
   );
 }
 
+export function XIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M18 6 6 18M6 6l12 12" />
+    </Icon>
+  );
+}
+
+export function PlayIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M5 3v18l14-9-14-9Z" />
+    </Icon>
+  );
+}
+
+export function PauseIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <rect x="6" y="3" width="4" height="18" rx="1" />
+      <rect x="14" y="3" width="4" height="18" rx="1" />
+    </Icon>
+  );
+}
+
 export function SwapIcon({ className }: IconProps) {
   return (
     <Icon className={className}>
