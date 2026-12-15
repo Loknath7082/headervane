@@ -93,9 +93,13 @@ function redirectResponse(location: string, status = 302, headers: Record<string
   };
 }
 
-function createTestEnv(overrides: Record<string, string> = {}, mockFetch?: ReturnType<typeof createMockFetch>) {
+function createTestEnv(
+  overrides: Record<string, string> = {},
+  mockFetch?: ReturnType<typeof createMockFetch>,
+  mockAssetsFetch?: ReturnType<typeof vi.fn>
+) {
   return {
-    ASSETS: { fetch: mockFetch ?? vi.fn() },
+    ASSETS: { fetch: mockAssetsFetch ?? mockFetch ?? vi.fn() },
     FETCH_IMPL: mockFetch,
     RATE_LIMIT_WINDOW_MS: '60000',
     RATE_LIMIT_MAX_REQUESTS: '10',
@@ -485,7 +489,7 @@ describe('/api/scan — HeaderVane Self-Hardening A+ Check', () => {
     const csp = res.headers.get('Content-Security-Policy');
     expect(csp).toBeDefined();
     expect(csp).toContain("default-src 'self'");
-    expect(csp).toContain("script-src 'self'");
+    expect(csp).toContain("script-src 'self' https://static.cloudflareinsights.com");
     expect(csp).not.toContain("script-src 'self' 'unsafe-inline'"); // No unsafe-inline in script-src
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("base-uri 'self'");
@@ -496,6 +500,8 @@ describe('/api/scan — HeaderVane Self-Hardening A+ Check', () => {
     expect(csp).not.toContain('fonts.gstatic.com');
     // Should allow unsafe-inline in style-src (per rubric, only script-src is penalized)
     expect(csp).toContain("style-src 'self' 'unsafe-inline'");
+    // Should allow Cloudflare Web Analytics connect-src
+    expect(csp).toContain("connect-src 'self' https://cloudflareinsights.com");
 
     const hsts = res.headers.get('Strict-Transport-Security');
     expect(hsts).toBe('max-age=31536000; includeSubDomains; preload');
@@ -523,7 +529,7 @@ describe('/api/scan — HeaderVane Self-Hardening A+ Check', () => {
     expect(corp).toBe('same-origin');
 
     const coep = res.headers.get('Cross-Origin-Embedder-Policy');
-    expect(coep).toBe('require-corp');
+    expect(coep).toBe('credentialless');
 
     // Must NOT have these headers
     expect(res.headers.get('X-Powered-By')).toBeNull();
@@ -535,7 +541,7 @@ describe('/api/scan — HeaderVane Self-Hardening A+ Check', () => {
     // Create a fetch result simulating HeaderVane's own headers
     const mockHeaders: Array<[string, string]> = [
       ['content-type', 'application/json'],
-      ['content-security-policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"],
+      ['content-security-policy', "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"],
       ['strict-transport-security', 'max-age=31536000; includeSubDomains; preload'],
       ['x-frame-options', 'DENY'],
       ['x-content-type-options', 'nosniff'],
@@ -543,7 +549,7 @@ describe('/api/scan — HeaderVane Self-Hardening A+ Check', () => {
       ['permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=()'],
       ['cross-origin-opener-policy', 'same-origin'],
       ['cross-origin-resource-policy', 'same-origin'],
-      ['cross-origin-embedder-policy', 'require-corp'],
+      ['cross-origin-embedder-policy', 'credentialless'],
       ['server', 'cloudflare'], // No version
     ];
 
@@ -571,6 +577,118 @@ describe('/api/scan — HeaderVane Self-Hardening A+ Check', () => {
     // Should score A+ (95-100) on its own rubric
     // Note: style-src has 'unsafe-inline' for Tailwind/inline styles, which is acceptable
     // for style-src but not script-src. The rubric only penalizes unsafe-inline in script-src.
+    expect(report.score).toBeGreaterThanOrEqual(95);
+    expect(report.grade).toBe('A+');
+    expect(report.csp.isDecorative).toBe(false); // script-src is clean
+  });
+});
+
+// Test for HTML asset responses served via ASSETS.fetch (Static Assets)
+// Verifies that the cloned response gets all 9 A+ headers and scores A+ on scorer.ts
+describe('/ (root) — HTML Asset Response via ASSETS.fetch A+ Check', () => {
+  it('HTML asset response via ASSETS.fetch receives all 9 A+ headers and scores A+ (95-100)', async () => {
+    // Mock ASSETS.fetch to return a basic HTML response
+    const mockAssetsFetch = vi.fn(async () => {
+      return new Response(
+        '<!DOCTYPE html><html><head><title>HeaderVane</title></head><body><div id="root"></div></body></html>',
+        {
+          status: 200,
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+        }
+      );
+    });
+
+    const req = new Request('http://localhost/', {
+      method: 'GET',
+    });
+
+    const res = await app.request(req, undefined, createTestEnv({}, undefined, mockAssetsFetch));
+    
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('text/html; charset=utf-8');
+
+    // Check all 9 A+ required headers are present
+    const csp = res.headers.get('Content-Security-Policy');
+    expect(csp).toBeDefined();
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("script-src 'self' https://static.cloudflareinsights.com");
+    expect(csp).toContain("style-src 'self' 'unsafe-inline'");
+    expect(csp).toContain("img-src 'self' data:");
+    expect(csp).toContain("font-src 'self'");
+    expect(csp).toContain("connect-src 'self' https://cloudflareinsights.com");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("base-uri 'self'");
+    expect(csp).toContain("form-action 'self'");
+
+    const hsts = res.headers.get('Strict-Transport-Security');
+    expect(hsts).toBe('max-age=31536000; includeSubDomains; preload');
+
+    const xfo = res.headers.get('X-Frame-Options');
+    expect(xfo).toBe('DENY');
+
+    const xcto = res.headers.get('X-Content-Type-Options');
+    expect(xcto).toBe('nosniff');
+
+    const rp = res.headers.get('Referrer-Policy');
+    expect(rp).toBe('strict-origin-when-cross-origin');
+
+    const pp = res.headers.get('Permissions-Policy');
+    expect(pp).toBeDefined();
+    expect(pp).toContain('camera=()');
+    expect(pp).toContain('microphone=()');
+    expect(pp).toContain('geolocation=()');
+    expect(pp).toContain('payment=()');
+
+    const coop = res.headers.get('Cross-Origin-Opener-Policy');
+    expect(coop).toBe('same-origin');
+
+    const corp = res.headers.get('Cross-Origin-Resource-Policy');
+    expect(corp).toBe('same-origin');
+
+    const coep = res.headers.get('Cross-Origin-Embedder-Policy');
+    expect(coep).toBe('credentialless');
+
+    // Must NOT have these headers
+    expect(res.headers.get('X-Powered-By')).toBeNull();
+    expect(res.headers.get('X-AspNet-Version')).toBeNull();
+
+    // Now verify it would score A+ (95-100) on analyzeAndScore
+    const mockHeaders: Array<[string, string]> = [
+      ['content-type', 'text/html; charset=utf-8'],
+      ['content-security-policy', csp!],
+      ['strict-transport-security', hsts!],
+      ['x-frame-options', xfo!],
+      ['x-content-type-options', xcto!],
+      ['referrer-policy', rp!],
+      ['permissions-policy', pp!],
+      ['cross-origin-opener-policy', coop!],
+      ['cross-origin-resource-policy', corp!],
+      ['cross-origin-embedder-policy', coep!],
+      ['server', 'cloudflare'],
+    ];
+
+    const mockHops = [{
+      url: 'https://headervane.example.com/',
+      status: 200,
+      location: null,
+      headers: mockHeaders,
+      hasHsts: true,
+      setsCookieOverHttp: false,
+    }];
+
+    const mockResult: SafeFetchResult = {
+      finalUrl: 'https://headervane.example.com/',
+      finalStatus: 200,
+      finalHeaders: mockHeaders,
+      hops: mockHops,
+      htmlHeadSnippet: '<html><head><title>HeaderVane</title></head><body></body></html>',
+      contentType: 'text/html',
+      durationMs: 50,
+    };
+
+    const report = analyzeAndScore(mockResult);
+    
+    // Should score A+ (95-100) on its own rubric
     expect(report.score).toBeGreaterThanOrEqual(95);
     expect(report.grade).toBe('A+');
     expect(report.csp.isDecorative).toBe(false); // script-src is clean

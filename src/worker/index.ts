@@ -19,11 +19,11 @@ const app = new Hono<{ Bindings: Env }>();
 app.use('*', secureHeaders({
   contentSecurityPolicy: {
     defaultSrc: ["'self'"],
-    scriptSrc: ["'self'"],
+    scriptSrc: ["'self'", 'https://static.cloudflareinsights.com'],
     styleSrc: ["'self'", "'unsafe-inline'"],
     imgSrc: ["'self'", 'data:'],
     fontSrc: ["'self'"],
-    connectSrc: ["'self'"],
+    connectSrc: ["'self'", 'https://cloudflareinsights.com'],
     frameAncestors: ["'none'"],
     baseUri: ["'self'"],
     formAction: ["'self'"]
@@ -38,7 +38,7 @@ app.use('*', secureHeaders({
     geolocation: [],
     payment: []
   },
-  crossOriginEmbedderPolicy: 'require-corp',
+  crossOriginEmbedderPolicy: 'credentialless',
   crossOriginOpenerPolicy: 'same-origin',
   crossOriginResourcePolicy: 'same-origin'
 }));
@@ -298,14 +298,72 @@ if (process.env.NODE_ENV === 'test') {
 // ============================================================================
 // Serve Static Assets (React app)
 // ============================================================================
-app.get('*', (c) => {
+app.get('*', async (c) => {
   // Under `vite dev` the Worker has no ASSETS binding (Vite serves the SPA
   // itself), so an unmatched path would otherwise throw a TypeError -> 500.
   // Production always binds ASSETS, so this guard changes nothing there.
   if (!c.env.ASSETS) {
     return c.notFound();
   }
-  return c.env.ASSETS.fetch(c.req.raw);
+
+  // Fetch from ASSETS and clone the response so we can mutate headers.
+  // This guarantees all 9 A+ security headers are attached even for
+  // HTML assets served via Static Assets (which otherwise have immutable headers).
+  const assetResponse = await c.env.ASSETS.fetch(c.req.raw);
+  const response = new Response(assetResponse.body, assetResponse);
+
+  // Ensure all 9 A+ security headers are present on the cloned response
+  const headers = response.headers;
+
+  // Content-Security-Policy (allow Cloudflare Web Analytics)
+  if (!headers.has('Content-Security-Policy')) {
+    headers.set(
+      'Content-Security-Policy',
+      "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    );
+  }
+
+  // Strict-Transport-Security
+  if (!headers.has('Strict-Transport-Security')) {
+    headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+  }
+
+  // X-Frame-Options
+  if (!headers.has('X-Frame-Options')) {
+    headers.set('X-Frame-Options', 'DENY');
+  }
+
+  // X-Content-Type-Options
+  if (!headers.has('X-Content-Type-Options')) {
+    headers.set('X-Content-Type-Options', 'nosniff');
+  }
+
+  // Referrer-Policy
+  if (!headers.has('Referrer-Policy')) {
+    headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  }
+
+  // Permissions-Policy
+  if (!headers.has('Permissions-Policy')) {
+    headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  }
+
+  // Cross-Origin-Opener-Policy
+  if (!headers.has('Cross-Origin-Opener-Policy')) {
+    headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  }
+
+  // Cross-Origin-Resource-Policy
+  if (!headers.has('Cross-Origin-Resource-Policy')) {
+    headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+  }
+
+  // Cross-Origin-Embedder-Policy: credentialless (allows Cloudflare Web Analytics)
+  if (!headers.has('Cross-Origin-Embedder-Policy')) {
+    headers.set('Cross-Origin-Embedder-Policy', 'credentialless');
+  }
+
+  return response;
 });
 
 export default app;

@@ -9,7 +9,7 @@
 | **Version** | `v1.2.0 — v1.2 Batch Complete: Header Diff + CSP Studio + All Gates Passed` |
 | **Last Updated** | `2026-12-15` |
 | **Local Path** | `D:\Development\headervane` |
-| **Live URL** | `TBD` |
+| **Live URL** | `https://headervane.loklabs.workers.dev` |
 | **Current Active Milestone** | `v1.2 Batch Complete — Side-by-Side Header Diff + CSP Studio + All 5 Gates Passed` |
 
 ---
@@ -267,3 +267,18 @@
 - **Root Cause:** The diff engine treats headers independently and doesn't know that Report-Only was replaced by Enforce. `isPositiveSecurityHeader` returns true for CSP-Report-Only, so removing it looks like a regression.
 - **Fix:** Accepted this behavior as technically correct — removing a protective header IS a regression from a pure header-diff perspective. The AI prompt and markdown export provide context that Enforce replaced Report-Only.
 - **Prevention Rule:** Header diffs compare raw header presence/values independently; higher-level "replaced" semantics belong in the export/presentation layer, not the core diff engine.
+
+### [2026-12-15] Live Production A+ Headers: Wrangler 3.x Static Assets ignored `public/_headers` + immutable ASSETS Response
+- **Issue:** Live dogfooding of `https://headervane.loklabs.workers.dev/` scored **F (35/100)** because Cloudflare Workers Static Assets served `index.html` directly before the Worker ran, and Wrangler 3.x ignored `public/_headers`. The `ASSETS.fetch()` response has immutable headers, so even when the Worker did run, security headers couldn't be added to the cloned response.
+- **Root Cause:** 
+  1. Wrangler 3.x Static Assets serves assets at the edge before Worker invocation by default.
+  2. `public/_headers` file was not being respected by Wrangler 3.x.
+  3. `ASSETS.fetch()` returns a Response with immutable headers — `headers.set()` silently fails.
+- **Fix:**
+  1. Upgraded to `wrangler@^4` which supports array-based `run_worker_first` in `wrangler.jsonc`.
+  2. Set `"run_worker_first": ["/", "/index.html", "/api/*"]` so HTML routes always pass through the Worker's `secureHeaders` middleware.
+  3. In `src/worker/index.ts`, clone the `ASSETS.fetch()` response via `new Response(assetResponse.body, assetResponse)` to get a mutable Response, then explicitly set all 9 A+ headers.
+  4. Updated CSP in both Worker middleware and `public/_headers` to allow Cloudflare Web Analytics (`script-src https://static.cloudflareinsights.com`, `connect-src https://cloudflareinsights.com`).
+  5. Changed `Cross-Origin-Embedder-Policy` from `require-corp` to `credentialless` to allow the analytics script while maintaining A+ (95-100).
+  6. Added test verifying HTML asset responses via `ASSETS.fetch` receive all 9 headers and score A+ on `analyzeAndScore`.
+- **Prevention Rule:** "Own app scores A+" must be verified against *deployed* HTML/asset responses during deploy verification. Never assume `public/_headers` works without `run_worker_first` in Wrangler 4+. Always clone `ASSETS.fetch()` responses to mutate headers. Test the actual served HTML headers, not just API routes.
