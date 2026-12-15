@@ -1,6 +1,7 @@
 {
   "name": "headervane",
   "compatibility_date": "2026-12-14",
+  "compatibility_flags": ["global_fetch_strictly_public"],
   "main": "./src/worker/index.ts",
   "upload_source_maps": true,
   "assets": {
