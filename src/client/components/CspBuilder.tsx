@@ -133,7 +133,7 @@ export function CspBuilder({ policy, onPolicyChange }: CspBuilderProps) {
             <div className="segmented">
               <button
                 type="button"
-                className={`segment ${policy.mode === 'report-only' ? '[aria-pressed="true"]' : ''}`}
+                className={`segment ${policy.mode === 'report-only' ? '[aria-pressed="true"]' : ''} whitespace-nowrap`}
                 onClick={() => handleModeChange('report-only')}
                 aria-pressed={policy.mode === 'report-only'}
               >
@@ -142,7 +142,7 @@ export function CspBuilder({ policy, onPolicyChange }: CspBuilderProps) {
               </button>
               <button
                 type="button"
-                className={`segment ${policy.mode === 'enforce' ? '[aria-pressed="true"]' : ''}`}
+                className={`segment ${policy.mode === 'enforce' ? '[aria-pressed="true"]' : ''} whitespace-nowrap`}
                 onClick={() => handleModeChange('enforce')}
                 aria-pressed={policy.mode === 'enforce'}
               >
@@ -312,40 +312,44 @@ function PresetCard({ preset, isActive, onToggle }: PresetCardProps) {
       className={`card card-hover flex flex-col gap-2 ${isActive ? 'border-accent/50 bg-accent/5' : ''}`}
       onClick={() => onToggle(preset.id, !isActive)}
       aria-pressed={isActive}
-      style={{ minWidth: '200px', flex: '1 1 200px' }}
+      style={{ minWidth: '220px', flex: '1 1 220px' }}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <h4 className="font-medium truncate">{preset.name}</h4>
-            {isActive && (
-              <span className="badge badge-pass shrink-0">Active</span>
-            )}
-          </div>
-          <p className="mt-1 text-xs text-muted line-clamp-2">{preset.description}</p>
-          {preset.warning && (
-            <p className="mt-1.5 text-xs text-warn flex items-center gap-1">
-              <AlertIcon className="h-3 w-3 shrink-0" />
-              <span>{preset.warning}</span>
-            </p>
-          )}
-        </div>
-        <div className="flex flex-col items-end gap-1 shrink-0">
-          <span className="mono text-[10px] text-muted">Last Verified: {preset.lastVerified}</span>
-          <span className="mono text-[11px] text-muted">{directiveCount} origin(s)</span>
-        </div>
-      </div>
+      <div className="flex flex-col gap-1.5">
+        {/* Title row - full width, no truncation */}
+        <h4 className="font-medium whitespace-nowrap">{preset.name}</h4>
 
-      <div className="flex items-center gap-1.5 pt-1 border-t border-line">
-        <span className="text-[10px] text-muted">Adds to:</span>
-        <div className="flex flex-wrap gap-1">
-          {Object.entries(preset.adds)
-            .filter(([, origins]) => origins.length > 0)
-            .map(([directive]) => (
-              <span key={directive} className="mono text-[10px] badge badge-neutral">
-                {directive}
-              </span>
-            ))}
+        {/* Metadata row */}
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-1.5">
+            {isActive && (
+              <span className="badge badge-pass shrink-0 whitespace-nowrap">Active</span>
+            )}
+            <span className="mono text-[10px] text-muted">Last Verified: {preset.lastVerified}</span>
+            <span className="mono text-[11px] text-muted">{directiveCount} origin(s)</span>
+          </div>
+        </div>
+
+        {/* Description */}
+        <p className="text-xs text-muted line-clamp-2">{preset.description}</p>
+        {preset.warning && (
+          <p className="text-xs text-warn flex items-center gap-1">
+            <AlertIcon className="h-3 w-3 shrink-0" />
+            <span>{preset.warning}</span>
+          </p>
+        )}
+
+        {/* Adds to directives */}
+        <div className="flex items-center gap-1.5 pt-1 border-t border-line">
+          <span className="text-[10px] text-muted shrink-0">Adds to:</span>
+          <div className="flex flex-wrap gap-1">
+            {Object.entries(preset.adds)
+              .filter(([, origins]) => origins.length > 0)
+              .map(([directive]) => (
+                <span key={directive} className="mono text-[10px] badge badge-neutral">
+                  {directive}
+                </span>
+              ))}
+          </div>
         </div>
       </div>
     </button>

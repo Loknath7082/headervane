@@ -12,7 +12,8 @@ export default defineConfig({
   build: {
     target: 'es2024',
     minify: 'esbuild',
-    sourcemap: true
+    sourcemap: true,
+    assetsInlineLimit: 0
   },
   server: {
     port: 8787

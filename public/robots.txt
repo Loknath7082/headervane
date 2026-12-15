@@ -1,0 +1,11 @@
+# HeaderVane — Free HTTP Security Header Checker & CSP Studio
+# https://headervane.loklabs.workers.dev/
+
+User-agent: *
+Allow: /
+
+# Prevent crawlers from wasting scan rate limits on API endpoints
+Disallow: /api/
+
+# Sitemap
+Sitemap: https://headervane.loklabs.workers.dev/sitemap.xml

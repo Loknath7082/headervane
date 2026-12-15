@@ -1,0 +1,114 @@
+# HeaderVane — Free HTTP Security Header Debugger & CSP Studio
+
+**URL:** https://headervane.loklabs.workers.dev/
+
+## What is HeaderVane?
+
+HeaderVane is a privacy-first, AI-native HTTP Security Header Debugger & Safe Rollout Workbench. It scans any public URL and evaluates its HTTP security headers against a transparent, 100-point rubric — providing actionable, stack-specific fix guidance for Cloudflare, Next.js, Vercel, Nginx, Apache, and Caddy.
+
+All features are 100% free. Zero logs. Zero third-party requests. SSRF-safe architecture.
+
+---
+
+## 5 Free Tools
+
+### 1. Header Scanner (`POST /api/scan` or `GET /api/scan?url=`)
+- Fetches target URL with SSRF-safe streaming GET (max 6 redirects, 8s timeout, 64KB HTML read)
+- Analyzes all security headers + HTML `<meta http-equiv>` traps
+- Returns JSON with 100-point score, grade (A+ to F), and per-header findings
+- Dual-mode report: **Dev/Fix** (actionable fixes) and **Security/Recon** (raw headers)
+
+### 2. Multi-Route Scanner (3–5 paths)
+- Scans multiple paths on the same domain in one run
+- Compares header consistency across routes
+- Generates unified drift report with base domain recommendations
+
+### 3. Header Drift Diff (Side-by-Side)
+- Compares two scan results (before/after, staging/prod, or two domains)
+- Classifies changes: Improved, Regressed, Removed, Added
+- Exports structured diff for CI gates and VAPT reports
+
+### 4. Safe CSP Studio
+- **Interactive CSP Builder:** Curated presets (Strict, Balanced, Report-Only) with strength meter
+- **Console Violation Patcher:** Paste browser CSP violations → get targeted patch suggestions (filters extension noise)
+- Real-time strength scoring: Strong / Moderate / Weak (Decorative CSP detection)
+
+### 5. CI / API Workbench
+- **Free JSON API:** `POST /api/scan` (body: `{ "url": "..." }`) or `GET /api/scan?url=...`
+- Rate-limited: 10 requests/minute per IP
+- Generates ready-to-paste `curl`, GitHub Actions YAML, and Node.js/TypeScript snippets
+- Live playground to test API calls
+
+---
+
+## Transparent 100-Point Rubric
+
+### Critical Security (85 pts)
+| Category | Points |
+|----------|--------|
+| HTTPS & Redirect Hygiene | 15 |
+| CSP Quality (Enforced, no unsafe-inline/eval/*) | 25 |
+| HSTS (max-age ≥ 15552000) | 15 |
+| Clickjacking Protection (frame-ancestors / X-Frame-Options) | 10 |
+| X-Content-Type-Options: nosniff | 10 |
+| Cookies + Referrer-Policy | 10 |
+
+### Hardening Bonus (15 pts)
+| Bonus | Points |
+|-------|--------|
+| Permissions-Policy present & restrictive | +5 |
+| Cross-Origin Isolation (COOP/CORP/COEP) | +5 |
+| Clean Server Footprint (no X-Powered-By, etc.) | +5 |
+
+### Special Penalties
+- Deprecated `X-XSS-Protection` → -5
+- Duplicate/Conflicting CSP or `<meta>` clash → -10
+- WAF/Bot Challenge detected → Grade on hold + warning banner
+
+### Grade Scale
+- 95–100: A+
+- 85–94: A
+- 75–84: B
+- 60–74: C
+- 40–59: D
+- 0–39: F
+
+---
+
+## Architecture & Privacy
+
+- **SSRF-Safe:** Strict protocol/port allowlist + private/loopback/link-local/metadata/IPv6-mapped IP blocklist on initial URL AND every redirect hop
+- **Zero-Log Privacy:** Only anonymized error codes logged (`SSRF_BLOCKED`, `TIMEOUT`, `RATE_LIMITED`, `UPSTREAM_ERROR`) — never URLs, domains, IPs, headers, or response bodies
+- **Self-Hardening:** HeaderVane serves its own responses with A+ headers (CSP, HSTS, XFO, COOP, CORP, COEP, Permissions-Policy, Referrer-Policy)
+- **Self-Hosted Fonts:** Inter + JetBrains Mono via `@fontsource-variable` (zero external CDN requests)
+- **Free JSON API:** Tightly rate-limited, no auth required for basic usage
+
+---
+
+## Stack-Specific Fix Generators
+
+Generates ready-to-paste configs for:
+- Cloudflare `_headers`
+- Next.js `next.config.js` headers
+- Vercel `vercel.json` headers
+- Nginx
+- Apache `.htaccess`
+- Caddy
+
+Default CSP mode: `Content-Security-Policy-Report-Only` (safe rollout)
+Staged HSTS selector: `300s` → `604800s` → `31536000s` + `includeSubDomains; preload` warning
+
+---
+
+## Export & Sharing
+
+- **"Copy for AI / Agent"** — structured prompt for Cursor/Claude/OpenCode with live edge reality + safety guardrails
+- **VAPT / Pentest Markdown Export** — one-click professional report
+- **Local JSON Export** — full scan data for tooling
+- **Shareable Scan URL** — `/?url=example.com` deep links
+
+---
+
+## Responsible Use
+
+Only scan domains you own or have explicit permission to test. Zero logs stored.

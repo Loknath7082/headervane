@@ -28,7 +28,7 @@ export function AppFooter() {
         </div>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[11px] text-muted">
-          <span className="mono">HeaderVane v1.0.0</span>
+          <span className="mono">HeaderVane v1.2.1</span>
           <span>Privacy-first security header debugging</span>
         </div>
       </div>

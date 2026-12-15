@@ -127,7 +127,7 @@ export function MultiRouteScanner() {
     setRouteErrors(errors);
   }, [routePaths, baseUrl]);
 
-  // Validate all routes
+  // Validate all routes (with side effects - updates route paths & errors)
   const validateRoutes = useCallback((): boolean => {
     if (!baseUrl) {
       setBaseError(invalidUrlError());
@@ -136,6 +136,13 @@ export function MultiRouteScanner() {
     const { valid, errors } = validateRoutePaths(baseUrl, routePaths);
     setRoutePaths(valid);
     setRouteErrors(errors);
+    return errors.length === 0 && valid.length >= 2;
+  }, [baseUrl, routePaths]);
+
+  // Pure validation for render-time checks (no side effects)
+  const checkRoutesValid = useCallback((): boolean => {
+    if (!baseUrl) return false;
+    const { valid, errors } = validateRoutePaths(baseUrl, routePaths);
     return errors.length === 0 && valid.length >= 2;
   }, [baseUrl, routePaths]);
 
@@ -414,7 +421,7 @@ export function MultiRouteScanner() {
               type="button"
               className="btn btn-primary flex-1 sm:flex-none"
               onClick={handleScan}
-              disabled={isScanning || !validateRoutes()}
+              disabled={isScanning || !checkRoutesValid()}
               aria-busy={isScanning}
             >
               {isScanning ? (

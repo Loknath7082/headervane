@@ -4,13 +4,103 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark light" />
-    <meta
-      name="description"
-      content="HeaderVane — Privacy-first HTTP Security Header Debugger & Safe Rollout Workbench"
-    />
-    <title>HeaderVane — Security Header Debugger</title>
+    <meta name="theme-color" content="#060709" />
+    
+    <!-- SEO Meta -->
+    <title>HeaderVane — Free HTTP Security Header Checker & CSP Studio</title>
+    <meta name="description" content="HeaderVane scans any URL with a transparent 100-point rubric: CSP quality, HSTS, XFO, cookies, Referrer-Policy, plus decorative CSP & <meta> trap detection. Free tools: Header Scanner, Multi-Route Scan, Header Drift Diff, Safe CSP Studio, CI/API Workbench. SSRF-safe, zero logs, stack-specific fixes for Cloudflare, Next.js, Vercel, Nginx, Apache, Caddy." />
+    <link rel="canonical" href="https://headervane.loklabs.workers.dev/" />
+    
+    <!-- Icons -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" href="/favicon.svg" />
+    
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="HeaderVane" />
+    <meta property="og:url" content="https://headervane.loklabs.workers.dev/" />
+    <meta property="og:title" content="HeaderVane — Free HTTP Security Header Checker & CSP Studio" />
+    <meta property="og:description" content="Scan any URL with a transparent 100-point rubric. 5 free tools: Header Scanner, Multi-Route Scan, Header Drift Diff, Safe CSP Studio, CI/API Workbench. SSRF-safe, zero logs, stack-specific fixes." />
+    <meta property="og:image" content="https://headervane.loklabs.workers.dev/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:locale" content="en_US" />
+    
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="HeaderVane — Free HTTP Security Header Checker & CSP Studio" />
+    <meta name="twitter:description" content="Scan any URL with a transparent 100-point rubric. 5 free tools: Header Scanner, Multi-Route Scan, Header Drift Diff, Safe CSP Studio, CI/API Workbench. SSRF-safe, zero logs." />
+    <meta name="twitter:image" content="https://headervane.loklabs.workers.dev/og-image.png" />
+    <meta name="twitter:image:alt" content="HeaderVane social preview: Free HTTP Security Header Debugger & CSP Studio" />
+    
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "HeaderVane",
+      "url": "https://headervane.loklabs.workers.dev/",
+      "applicationCategory": "SecurityApplication",
+      "operatingSystem": "Any",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock"
+      },
+      "featureList": [
+        "Header Scanner: 100-point transparent rubric (CSP, HSTS, XFO, cookies, Referrer-Policy)",
+        "Decorative CSP & <meta http-equiv> trap detection",
+        "Multi-Route Scanner (3-5 paths) for header consistency",
+        "Header Drift Diff: side-by-side before/after comparison",
+        "Safe CSP Studio: interactive builder with presets & violation patcher",
+        "CI/API Workbench: free JSON API, curl, GitHub Actions, Node snippets"
+      ],
+      "description": "HeaderVane is a privacy-first, AI-native HTTP Security Header Debugger & Safe Rollout Workbench. Scan any public URL against a transparent 100-point rubric with SSRF-safe architecture, zero logs, and stack-specific fix generators for Cloudflare, Next.js, Vercel, Nginx, Apache, and Caddy. All features 100% free."
+    }
+    </script>
   </head>
   <body>
+    <!-- Non-JS Crawler Fallback (Ahrefs, etc.) -->
+    <noscript>
+      <div style="font-family: system-ui, -apple-system, sans-serif; max-width: 800px; margin: 3rem auto; padding: 2rem; line-height: 1.6; color: #0D1017;">
+        <h1>HeaderVane — Free HTTP Security Header Checker &amp; CSP Studio</h1>
+        <p><strong>HeaderVane</strong> is a privacy-first, AI-native HTTP Security Header Debugger &amp; Safe Rollout Workbench. Scan any public URL against a transparent <strong>100-point rubric</strong> with SSRF-safe architecture, zero logs, and stack-specific fix generators.</p>
+        
+        <h2>5 Free Tools</h2>
+        <ul>
+          <li><strong>Header Scanner:</strong> 100-point transparent rubric (CSP quality, HSTS, X-Frame-Options, cookies, Referrer-Policy) + decorative CSP &amp; <code>&lt;meta http-equiv&gt;</code> trap detection</li>
+          <li><strong>Multi-Route Scanner:</strong> Scan 3&ndash;5 paths on the same domain for header consistency</li>
+          <li><strong>Header Drift Diff:</strong> Side-by-side comparison (before/after, staging/prod, or two domains)</li>
+          <li><strong>Safe CSP Studio:</strong> Interactive CSP builder with curated presets, strength meter, and console violation patcher</li>
+          <li><strong>CI / API Workbench:</strong> Free JSON API (<code>POST /api/scan</code>, <code>GET /api/scan?url=</code>), <code>curl</code>, GitHub Actions YAML, Node/TypeScript snippets</li>
+        </ul>
+        
+        <h2>Architecture &amp; Privacy</h2>
+        <ul>
+          <li><strong>SSRF-Safe:</strong> Strict protocol/port allowlist + private/loopback/link-local/metadata/IPv6-mapped IP blocklist on initial URL and every redirect hop (max 6)</li>
+          <li><strong>Zero-Log Privacy:</strong> Only anonymized error codes logged (<code>SSRF_BLOCKED</code>, <code>TIMEOUT</code>, <code>RATE_LIMITED</code>, <code>UPSTREAM_ERROR</code>) — never URLs, domains, IPs, headers, or response bodies</li>
+          <li><strong>Self-Hardening:</strong> HeaderVane serves its own responses with A+ headers (CSP, HSTS, XFO, COOP, CORP, COEP, Permissions-Policy, Referrer-Policy)</li>
+          <li><strong>Self-Hosted Fonts:</strong> Inter + JetBrains Mono (zero external CDN requests)</li>
+        </ul>
+        
+        <h2>Stack-Specific Fix Generators</h2>
+        <p>Ready-to-paste configs for: Cloudflare <code>_headers</code>, Next.js <code>next.config.js</code>, Vercel <code>vercel.json</code>, Nginx, Apache <code>.htaccess</code>, Caddy. Default CSP mode: <code>Content-Security-Policy-Report-Only</code> (safe rollout). Staged HSTS selector: <code>300s</code> &rarr; <code>604800s</code> &rarr; <code>31536000s</code>.</p>
+        
+        <h2>Export &amp; Sharing</h2>
+        <ul>
+          <li><strong>"Copy for AI / Agent"</strong> — structured prompt for Cursor/Claude/OpenCode with live edge reality + safety guardrails</li>
+          <li><strong>VAPT / Pentest Markdown Export</strong> — one-click professional report</li>
+          <li><strong>Local JSON Export</strong> — full scan data for tooling</li>
+          <li><strong>Shareable Scan URL</strong> — <code>/?url=example.com</code> deep links</li>
+        </ul>
+        
+        <p style="margin-top: 2rem; font-size: 0.9rem; color: #6B7280;"><em>Only scan domains you own or have explicit permission to test. Zero logs stored.</em></p>
+      </div>
+    </noscript>
+    
     <div id="root"></div>
     <script type="module" src="/src/client/main.tsx"></script>
     <!-- Cloudflare Web Analytics -->

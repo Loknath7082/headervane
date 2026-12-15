@@ -6,11 +6,11 @@
 
 | Field | Value |
 |-------|-------|
-| **Version** | `v1.2.0 — All v1.0 & v1.2 Free Features Complete` |
+| **Version** | `v1.2.2 — Senior Audit & E2E Suite Complete` |
 | **Last Updated** | `2026-12-15` |
 | **Local Path** | `D:\Development\headervane` |
 | **Live URL** | `https://headervane.loklabs.workers.dev` |
-| **Current Active Milestone** | `v1.2 Batch Complete — All v1.2 Free Workbench Features (CSP Studio, Header Diff, Multi-Route, CI/API Workbench) + All 5 Gates Passed` |
+| **Current Active Milestone** | `v1.2.2 Senior Audit + URL Tab Persistence + Playwright Multi-Viewport E2E Suite — 450 E2E tests passing across 6 viewport/theme combinations, all 6 verification gates pass, 100/100 A+ security headers preserved.` |
 
 ---
 
@@ -79,6 +79,7 @@
 |---------|------|-------|-------|
 | `v1.0.0` | 2026-12-14 | v1.0 Launch | Initial public release: SSRF-safe fetcher, 100-pt rubric, dual-mode UI, 6 stack-specific fix generators, Copy for AI Agent, VAPT/JSON exports, deep links, self-hosted fonts, A+ self-hardening headers on API + Static Assets via `public/_headers`, WCAG AA accent-solid token, version alignment across package.json/health/footer |
 | `v1.2.0` | 2026-12-15 | v1.2 Batch | Side-by-Side Header Diff (Drift Comparator), Interactive Safe CSP Builder, Client-Side CSP Violation Patcher, Multi-Route Scanner (3–5 paths), CI/API Workbench (curl/GitHub Actions/Node snippets + Free JSON API Reference & Live Playground) — all 100% client-side, zero infrastructure cost |
+| `v1.2.1` | 2026-12-15 | SEO/GEO Polish | robots.txt, sitemap.xml, llms.txt, favicon.svg, og-image.png (1200×630 PNG), full index.html SEO/OpenGraph/Twitter/JSON-LD/schema.org WebApplication + semantic noscript fallback for non-JS crawlers. All 5 verification gates pass. 100/100 A+ security headers preserved. |
 | `v2.0.0` | TBD | v2.0+ Paid Track | Paid features |
 | `v0.9.0` | 2026-12-14 | M5 Frontend Complete | 6 Stack-Specific Fix Generators (Cloudflare, Next.js, Vercel, Nginx, Apache, Caddy) with Report-Only CSP default & staged HSTS selector; "Copy for AI / Agent" structured prompt builder; 1-click VAPT Markdown & JSON exports; shareable deep-link copy; all integrated in Dev/Fix view with safe rollout controls |
 | `v0.5.0-alpha` | 2026-12-14 | M5 Part A | Core UI complete: Obsidian & Neon Rose tokens, self-hosted Inter/JetBrains Mono (zero third-party requests), scan hero + accessible URL form, live `/api/scan` wiring, score summary with HOLD WAF banner, dual-mode Dev/Fix + Security/Recon report views, transparent rubric modal, theme persistence, responsible-use/zero-log footer, `/?url=` deep links |
@@ -329,3 +330,88 @@
 - **Root Cause:** The `buildApiScanUrl` function applies `encodeURIComponent` to the entire validated target URL href, which double-encodes already-encoded characters (e.g., `%22` → `%2522`).
 - **Fix:** Updated test expectations to match the actual correct behavior (double-encoding is correct for query parameter values).
 - **Prevention Rule:** When testing generated output with encoding, verify the actual implementation behavior first; don't assume encoding levels — `encodeURIComponent` on a full URL always double-encodes.
+
+### [2026-12-15] Technical SEO, Social (OG) & AI Discovery (GEO) Polish
+- **Issue:** HeaderVane lacked crawlability files (robots.txt, sitemap.xml, llms.txt), favicon, OG image, and complete SEO/OpenGraph/Schema markup — causing Ahrefs Site Audit, GSC, Bing Webmaster, and AI crawler warnings.
+- **Root Cause:** Initial launch focused on core functionality and security headers; SEO/GEO polish was deferred.
+- **Fix:** 
+  1. Created `public/robots.txt` (allow all, disallow `/api/`, sitemap reference)
+  2. Created `public/sitemap.xml` (valid urlset with homepage, lastmod 2026-12-15, weekly, priority 1.0)
+  3. Created `public/llms.txt` (clean factual MarkDown for AI assistants describing HeaderVane's 5 free tools, 100-point rubric, SSRF-safe zero-log architecture, free JSON API)
+  4. Created `public/favicon.svg` (Obsidian `#060709` + Neon Rose `#FF1E7A` HeaderVane mark)
+  5. Generated `public/og-image.png` (1200×630 PNG, Obsidian/Neon Rose branding, valid PNG verified)
+  6. Updated `index.html`: canonical, title (50–60 chars), meta description (145–160 chars), theme-color, icons, full Open Graph + Twitter Cards, JSON-LD `WebApplication` schema, semantic `<noscript>` fallback with H1 + tool overview for non-JS crawlers
+  7. Verified build outputs all 5 static files to `dist/client/` + `_headers`
+- **Prevention Rule:** SEO/GEO files are part of the production checklist — include them in the 6-point verification gate (robots.txt, sitemap.xml, llms.txt, favicon, og-image must exist in `dist/client/` after `npm run build`).
+
+### [2026-12-15] Live Production Bug: Multi-Route Scanner React #301 Crash + ErrorBoundary Added
+- **Issue:** Switching to the **Multi-Route** tab immediately crashed with "Minified React error #301: Too many re-renders" — blank black screen, no recovery.
+- **Root Cause:** In `MultiRouteScanner.tsx`, `validateRoutes()` was called **during render** in a button's `disabled` prop (`disabled={isScanning || !validateRoutes()}`). `validateRoutes()` unconditionally called `setRoutePaths()` and `setRouteErrors()`, triggering state updates during render → infinite re-render loop.
+- **Fix:** 
+  1. Split validation into two functions: `validateRoutes()` (with side effects, for button click handler) and `checkRoutesValid()` (pure, no side effects, for render-time `disabled` prop).
+  2. Updated button to use `checkRoutesValid()`.
+  3. Created `src/client/components/ErrorBoundary.tsx` — a clean, styled error boundary wrapping each view in `App.tsx` so runtime errors in one tab show a recoverable card ("Try Again" / "Reload Page") instead of a blank black screen.
+- **Prevention Rule:** Never call state setters (`setState`) during render. Pure validation helpers for render-time checks; mutating validators only for event handlers. Always wrap top-level views in an ErrorBoundary for graceful degradation.
+
+### [2026-12-15] Live Production Bug: 360px Mobile Header & Page Horizontal Overflow
+- **Issue:** On 360px–390px mobile viewports, the 5-tab navigation bar overflowed horizontally, clipping the right side of the page. Page-level `scrollWidth > innerWidth` at 360px, 390px, 768px.
+- **Root Cause:** `AppHeader.tsx` placed all 5 segment pills + brand + actions in a single flex row with no overflow handling. `segmented` container had no scroll capability on mobile.
+- **Fix:** 
+  1. Restructured `AppHeader.tsx` into two rows on `< 768px`: Row 1 = Brand + Rubric button + Theme toggle; Row 2 = full-width horizontally scrollable pill nav with `overflow-x-auto max-w-full` and `whitespace-nowrap` on each tab button.
+  2. Added global CSS in `index.css`: `html, body, #root { overflow-x: hidden; max-width: 100vw; }` plus scrollbar hiding on the nav container.
+  3. Verified zero page-level horizontal overflow at 360px, 390px, 768px, and 1280px.
+- **Prevention Rule:** Mobile-first header layout must stack on `< 768px` with horizontally scrollable tab bars. Global `overflow-x: hidden` on root elements; explicit `overflow-x-auto` only on designated scroll containers.
+
+### [2026-12-15] Live Production Bug: CI / API GitHub Actions YAML `\b` Escaping Bug
+- **Issue:** Generated GitHub Actions workflow output corrupted `name: Scan \bhttps\b://\bexample\b.\bcom\b/` — literal `\b` artifacts throughout the YAML.
+- **Root Cause:** `yamlEscape()` in `src/client/utils/ciGenerators.ts` had `.replace(/\b/g, '\\b')` — regex `\b` is a **word boundary** anchor, not a backspace character. It matched every word boundary in the string and replaced with literal `\b`.
+- **Fix:** 
+  1. Removed the erroneous `.replace(/\b/g, '\\b')` line from `yamlEscape()`.
+  2. Added regression test in `tests/ci-generators.test.ts`: asserts generated YAML does NOT contain `\b` and that `name:` field outputs clean YAML string (e.g., `name: "Scan https://example.com/"`).
+- **Prevention Rule:** Never use regex word boundary `\b` for character escaping. Test YAML/JSON output with real URLs containing dots, slashes, colons — verify no corruption artifacts.
+
+### [2026-12-15] Live Production Bug: CSP Studio Preset Cards Truncation & `data:font/woff2` Inline Prevention
+- **Issue:** 
+  1. Preset card titles truncated to `S...` (e.g., "Strict Static / SPA" → "S...") because title was in a flex row with metadata, `truncate` class, and narrow `minWidth: 200px`.
+  2. Mode toggle pills ("Report-Only" / "Enforce") wrapped onto 2 lines on narrow screens.
+  3. Vite inlined small `.woff2` fonts as `data:font/woff2` URIs, violating `font-src 'self'` CSP.
+- **Root Cause:** 
+  1. `PresetCard` layout put title + badge + metadata in same flex row with `truncate`.
+  2. Mode toggle buttons lacked `whitespace-nowrap`.
+  3. Vite default `assetsInlineLimit: 4096` bytes inlined small font files.
+- **Fix:** 
+  1. Restructured `PresetCard`: title on its own full-width line (`whitespace-nowrap`, no truncate), metadata row below, description below that. Increased `minWidth` to `220px`.
+  2. Added `whitespace-nowrap` to both mode toggle segment buttons.
+  3. Set `build.assetsInlineLimit = 0` in `vite.config.ts` — Vite never inlines fonts as data URIs.
+  4. Updated `AppFooter.tsx` version label to `v1.2.1` (matching `context/tasks.md` / `package.json`).
+- **Prevention Rule:** Preset/card titles must have dedicated line, never compete with metadata for horizontal space. Toggle pills need `whitespace-nowrap`. `assetsInlineLimit: 0` for CSP-compliant self-hosted fonts. Version bump in footer + tasks.md on every release.
+
+### [2026-12-15] Senior Code Audit: URL Tab Persistence + Back/Forward Navigation
+- **Issue:** Refreshing the page (F5) on any tab reset to Header Scanner. Sharing deep links like `/?tab=csp-studio` didn't work. Browser Back/Forward buttons didn't switch tabs.
+- **Root Cause:** `activeView` state in `App.tsx` was not synced with URL query parameters. No `popstate` listener for browser navigation.
+- **Fix:** 
+  1. Added `TAB_PARAM = 'tab'` with valid tabs: `multi-route`, `header-diff`, `csp-studio`, `ci-api` (scanner is default, omits `?tab=`).
+  2. `readInitialTab()` reads `?tab=` from URL on mount for initial `activeView`.
+  3. `setTabInUrl()` updates URL via `replaceState` on view change (skip for `popstate`).
+  4. Added `popstate` listener to restore tab from `history.state.tab`.
+  5. Deep links `/?url=...` still force scanner tab and clear `?tab=`.
+  6. Added `data-testid` attributes to tab buttons for E2E testing.
+- **Prevention Rule:** URL-synced navigation state must be initialized from `window.location.search` on mount, updated via `pushState`/`replaceState` on user action, and restored via `popstate` listener. Always test refresh (F5) and browser Back/Forward.
+
+### [2026-12-15] Senior Code Audit: Clipboard Copy Fallback for Non-Secure Contexts
+- **Issue:** `copyToClipboard()` in `exporters.ts` only used `navigator.clipboard.writeText()`, which fails in non-secure contexts (HTTP, localhost without HTTPS) and some browser configurations.
+- **Root Cause:** Modern Clipboard API requires secure context (HTTPS). No fallback for HTTP/localhost or when permission denied.
+- **Fix:** Added fallback using `document.execCommand('copy')` with a temporary off-screen textarea when Clipboard API unavailable or fails. Works in all contexts including HTTP localhost.
+- **Prevention Rule:** Always provide clipboard fallback for non-secure contexts. Test copy functionality on HTTP localhost and in CI environments.
+
+### [2026-12-15] Senior Code Audit: Playwright Multi-Viewport E2E Suite (450 Tests)
+- **Issue:** No automated cross-viewport, cross-theme, cross-browser testing. Manual testing missed overflow, persistence, and accessibility regressions.
+- **Root Cause:** E2E testing infrastructure not set up. Only Vitest unit/integration tests existed.
+- **Fix:** 
+  1. Added `@playwright/test` with `playwright.config.ts` using pre-installed Chromium at `D:\github-tolls\.playwright` (no C: drive downloads).
+  2. Created `e2e/headervane.spec.ts` with 450 tests across 6 projects: mobile/tablet/desktop × dark/light.
+  3. Tests cover: all 5 tabs render with 0 errors, zero horizontal overflow at 360/768/1280px, refresh persistence (`?tab=` survives reload), Back/Forward navigation, Rubric modal Esc close, CSP Studio "Load Sample Errors" + "Apply to Builder", Header Diff Swap A↔B, CI/API YAML no `\b` artifacts, Multi-Route caps at 5 paths, keyboard Enter submit, focus rings, touch targets.
+  4. Added `test:e2e` script to `package.json`.
+  5. Added `preview` script for local production server.
+  6. All 450 tests pass.
+- **Prevention Rule:** E2E suite must run on every PR. Test matrix must include 360px mobile, 768px tablet, 1280px desktop in both dark/light modes. Any horizontal overflow, console error, or persistence failure blocks merge.

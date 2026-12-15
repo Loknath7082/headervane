@@ -110,6 +110,27 @@ describe('ciGenerators — YAML Escaping (GitHub Actions)', () => {
     expect(resultTrue.content).toContain('FAIL_ON_WAF_HOLD: true');
     expect(resultFalse.content).toContain('FAIL_ON_WAF_HOLD: false');
   });
+
+  it('REGRESSION: YAML output must NOT contain literal \\b artifacts from broken escaping', () => {
+    const result = generateGithubActionsYaml({
+      ...baseOptions,
+      targetUrl: 'https://example.com/',
+    });
+    // The broken yamlEscape used to replace word boundaries (\b) with literal \b
+    // This caused URLs like "https://example.com/" to become "\bhttps\b://\bexample\b.\bcom\b/"
+    expect(result.content).not.toContain('\\b');
+    // Ensure the name field has clean YAML string
+    expect(result.content).toContain('name: Scan https://example.com/');
+  });
+
+  it('YAML escaping handles special characters without corruption', () => {
+    const result = generateGithubActionsYaml({
+      ...baseOptions,
+      targetUrl: 'https://example.com/path?foo=bar&baz=qux',
+    });
+    expect(result.content).not.toContain('\\b');
+    expect(result.content).toContain('name: Scan https://example.com/path?foo=bar&baz=qux');
+  });
 });
 
 describe('ciGenerators — TypeScript/Node fetch Snippet', () => {
