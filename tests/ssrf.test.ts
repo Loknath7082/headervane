@@ -1,0 +1,236 @@
+/**
+ * HeaderVane — SSRF Red-Team Test Suite
+ * Tests valid public URLs + all SSRF bypass attempts
+ */
+
+import { describe, it, expect } from 'vitest';
+import { validateUrlForSsrf, normalizeTargetUrl } from '../src/worker/ssrf';
+
+describe('normalizeTargetUrl', () => {
+  it('prepends https:// for bare domains', () => {
+    expect(normalizeTargetUrl('example.com')).toBe('https://example.com');
+    expect(normalizeTargetUrl('example.com/path')).toBe('https://example.com/path');
+    expect(normalizeTargetUrl('sub.example.com')).toBe('https://sub.example.com');
+  });
+
+  it('preserves explicit http:// scheme', () => {
+    expect(normalizeTargetUrl('http://example.com')).toBe('http://example.com');
+  });
+
+  it('preserves explicit https:// scheme', () => {
+    expect(normalizeTargetUrl('https://example.com')).toBe('https://example.com');
+  });
+
+  it('NEVER rewrites non-HTTP schemes', () => {
+    expect(normalizeTargetUrl('file:///etc/passwd')).toBe('file:///etc/passwd');
+    expect(normalizeTargetUrl('ftp://example.com')).toBe('ftp://example.com');
+    expect(normalizeTargetUrl('javascript:alert(1)')).toBe('javascript:alert(1)');
+    expect(normalizeTargetUrl('data:text/html,test')).toBe('data:text/html,test');
+  });
+
+  it('handles whitespace', () => {
+    expect(normalizeTargetUrl('  example.com  ')).toBe('https://example.com');
+  });
+});
+
+describe('validateUrlForSsrf — Valid Public URLs', () => {
+  const validUrls = [
+    'https://example.com',
+    'http://example.com',
+    'https://example.com/path?query=1',
+    'https://sub.example.com',
+    'https://example.co.uk',
+    'https://api.github.com',
+    'https://cloudflare.com',
+    'https://1.1.1.1', // Public DNS
+    'https://8.8.8.8',  // Public DNS
+    'https://[2606:4700:4700::1111]', // Public IPv6
+  ];
+
+  for (const url of validUrls) {
+    it(`allows ${url}`, () => {
+      const result = validateUrlForSsrf(url);
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.url).toBeInstanceOf(URL);
+      }
+    });
+  }
+});
+
+describe('validateUrlForSsrf — Protocol/Port Blocking', () => {
+  it('blocks non-HTTP protocols', () => {
+    expect(validateUrlForSsrf('file:///etc/passwd').ok).toBe(false);
+    expect(validateUrlForSsrf('ftp://example.com').ok).toBe(false);
+    expect(validateUrlForSsrf('javascript:alert(1)').ok).toBe(false);
+    expect(validateUrlForSsrf('data:text/html,test').ok).toBe(false);
+    expect(validateUrlForSsrf('ws://example.com').ok).toBe(false);
+    expect(validateUrlForSsrf('wss://example.com').ok).toBe(false);
+  });
+
+  it('blocks non-default ports', () => {
+    expect(validateUrlForSsrf('https://example.com:8080').ok).toBe(false);
+    expect(validateUrlForSsrf('https://example.com:3000').ok).toBe(false);
+    expect(validateUrlForSsrf('https://example.com:6379').ok).toBe(false);
+    expect(validateUrlForSsrf('https://example.com:22').ok).toBe(false);
+    expect(validateUrlForSsrf('https://example.com:3306').ok).toBe(false);
+    expect(validateUrlForSsrf('https://example.com:5432').ok).toBe(false);
+  });
+
+  it('allows default ports (80, 443, none)', () => {
+    expect(validateUrlForSsrf('https://example.com').ok).toBe(true);
+    expect(validateUrlForSsrf('https://example.com:443').ok).toBe(true);
+    expect(validateUrlForSsrf('http://example.com').ok).toBe(true);
+    expect(validateUrlForSsrf('http://example.com:80').ok).toBe(true);
+  });
+
+  it('blocks embedded credentials', () => {
+    expect(validateUrlForSsrf('https://user:pass@example.com').ok).toBe(false);
+    expect(validateUrlForSsrf('https://user@example.com').ok).toBe(false);
+    expect(validateUrlForSsrf('https://:pass@example.com').ok).toBe(false);
+  });
+});
+
+describe('validateUrlForSsrf — Hostname Blocking', () => {
+  it('blocks localhost variants', () => {
+    expect(validateUrlForSsrf('https://localhost').ok).toBe(false);
+    expect(validateUrlForSsrf('https://localhost.localdomain').ok).toBe(false);
+    expect(validateUrlForSsrf('https://app.localhost').ok).toBe(false);
+    expect(validateUrlForSsrf('https://test.local').ok).toBe(false);
+    expect(validateUrlForSsrf('https://internal.example').ok).toBe(false);
+    expect(validateUrlForSsrf('https://app.internal').ok).toBe(false);
+    expect(validateUrlForSsrf('https://home.arpa').ok).toBe(false);
+    expect(validateUrlForSsrf('https://test.home.arpa').ok).toBe(false);
+  });
+
+  it('blocks metadata hostnames', () => {
+    expect(validateUrlForSsrf('https://metadata').ok).toBe(false);
+    expect(validateUrlForSsrf('https://metadata.google.internal').ok).toBe(false);
+    expect(validateUrlForSsrf('https://metadata.azure.com').ok).toBe(false);
+    expect(validateUrlForSsrf('https://169.254.169.254').ok).toBe(false); // Also blocked as IP
+  });
+});
+
+describe('validateUrlForSsrf — Private/Reserved IPv4 Blocking', () => {
+  const blockedIpv4 = [
+    'https://10.0.0.1',
+    'https://10.255.255.255',
+    'https://172.16.0.1',
+    'https://172.31.255.255',
+    'https://192.168.0.1',
+    'https://192.168.255.255',
+    'https://127.0.0.1',
+    'https://127.255.255.255',
+    'https://169.254.0.1',
+    'https://169.254.255.255',
+    'https://169.254.169.254', // AWS/GCP/Azure metadata
+    'https://100.64.0.1',
+    'https://100.127.255.255',
+    'https://0.0.0.0',
+    'https://224.0.0.1',
+    'https://239.255.255.255',
+    'https://240.0.0.1',
+    'https://255.255.255.255',
+  ];
+
+  for (const url of blockedIpv4) {
+    it(`blocks ${url}`, () => {
+      expect(validateUrlForSsrf(url).ok).toBe(false);
+    });
+  }
+});
+
+describe('validateUrlForSsrf — Obfuscated IPv4 Notations', () => {
+  // 127.0.0.1 in various obfuscated forms
+  const obfuscatedLocalhost = [
+    'https://2130706433',           // Decimal
+    'https://0x7f000001',           // Hex
+    'https://0177.0.0.1',           // Octal
+    'https://127.1',                // Short-form (127.0.0.1)
+    'https://127.0.1',              // Short-form (127.0.0.1)
+    'https://127.0.0.1',            // Standard
+  ];
+
+  for (const url of obfuscatedLocalhost) {
+    it(`blocks obfuscated localhost: ${url}`, () => {
+      expect(validateUrlForSsrf(url).ok).toBe(false);
+    });
+  }
+
+  // 10.0.0.1 obfuscated
+  it('blocks obfuscated 10.0.0.1', () => {
+    expect(validateUrlForSsrf('https://167772161').ok).toBe(false); // Decimal
+    expect(validateUrlForSsrf('https://0x0a000001').ok).toBe(false); // Hex
+  });
+
+  // 172.16.0.1 obfuscated
+  it('blocks obfuscated 172.16.0.1', () => {
+    expect(validateUrlForSsrf('https://2886729729').ok).toBe(false); // Decimal
+  });
+
+  // 192.168.1.1 obfuscated
+  it('blocks obfuscated 192.168.1.1', () => {
+    expect(validateUrlForSsrf('https://3232235777').ok).toBe(false); // Decimal
+  });
+});
+
+describe('validateUrlForSsrf — IPv6 Blocking', () => {
+  it('blocks IPv6 loopback', () => {
+    expect(validateUrlForSsrf('https://[::1]').ok).toBe(false);
+    expect(validateUrlForSsrf('https://::1').ok).toBe(false);
+  });
+
+  it('blocks IPv6 ULA (fc00::/7)', () => {
+    expect(validateUrlForSsrf('https://[fc00::1]').ok).toBe(false);
+    expect(validateUrlForSsrf('https://[fd00::1]').ok).toBe(false);
+  });
+
+  it('blocks IPv6 link-local (fe80::/10)', () => {
+    expect(validateUrlForSsrf('https://[fe80::1]').ok).toBe(false);
+  });
+
+  it('blocks IPv6 multicast (ff00::/8)', () => {
+    expect(validateUrlForSsrf('https://[ff02::1]').ok).toBe(false);
+  });
+
+  it('blocks IPv4-mapped IPv6 private addresses', () => {
+    expect(validateUrlForSsrf('https://[::ffff:127.0.0.1]').ok).toBe(false);
+    expect(validateUrlForSsrf('https://[::ffff:10.0.0.1]').ok).toBe(false);
+    expect(validateUrlForSsrf('https://[::ffff:172.16.0.1]').ok).toBe(false);
+    expect(validateUrlForSsrf('https://[::ffff:192.168.1.1]').ok).toBe(false);
+    expect(validateUrlForSsrf('https://[::ffff:169.254.169.254]').ok).toBe(false);
+    expect(validateUrlForSsrf('https://[::ffff:7f00:1]').ok).toBe(false); // Hex mapped
+  });
+
+  it('allows public IPv6', () => {
+    expect(validateUrlForSsrf('https://[2606:4700:4700::1111]').ok).toBe(true); // Cloudflare DNS
+    expect(validateUrlForSsrf('https://[2001:4860:4860::8888]').ok).toBe(true); // Google DNS
+  });
+});
+
+describe('validateUrlForSsrf — Invalid URLs', () => {
+  it('returns INVALID_URL for malformed URLs', () => {
+    expect(validateUrlForSsrf('not a url').ok).toBe(false);
+    expect(validateUrlForSsrf('').ok).toBe(false);
+    expect(validateUrlForSsrf('://').ok).toBe(false);
+    expect(validateUrlForSsrf('https://').ok).toBe(false);
+  });
+});
+
+describe('validateUrlForSsrf — Error Code Verification', () => {
+  it('returns SSRF_BLOCKED for private IP', () => {
+    const result = validateUrlForSsrf('https://127.0.0.1');
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.code).toBe('SSRF_BLOCKED');
+    }
+  });
+
+  it('returns INVALID_URL for malformed', () => {
+    const result = validateUrlForSsrf('not a url');
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.code).toBe('INVALID_URL');
+    }
+  });
+});

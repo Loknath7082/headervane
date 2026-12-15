@@ -1,0 +1,16 @@
+{
+  "name": "headervane",
+  "compatibility_date": "2026-12-14",
+  "main": "./src/worker/index.ts",
+  "upload_source_maps": true,
+  "assets": {
+    "not_found_handling": "single-page-application"
+  },
+  "vars": {
+    "RATE_LIMIT_WINDOW_MS": "60000",
+    "RATE_LIMIT_MAX_REQUESTS": "10",
+    "FETCH_TIMEOUT_MS": "8000",
+    "MAX_REDIRECT_HOPS": "6",
+    "MAX_HTML_READ_BYTES": "65536"
+  }
+}

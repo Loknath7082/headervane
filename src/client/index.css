@@ -1,0 +1,517 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   HeaderVane — Obsidian & Neon Rose
+   Locked 60-30-10 design system from context/design.md.
+   Fonts are self-hosted via @fontsource-variable (zero third-party requests).
+   ========================================================================== */
+
+@theme {
+  --font-sans: "Inter Variable", system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo,
+    Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+/* Map semantic Tailwind color utilities onto the runtime theme variables.
+   `inline` keeps utilities pointing at live CSS vars, so theme switching
+   needs no rebuild and no duplicated `[data-theme]` variants. */
+@theme inline {
+  --color-canvas: var(--hv-canvas);
+  --color-surface: var(--hv-surface);
+  --color-elevated: var(--hv-elevated);
+  --color-line: var(--hv-line);
+  --color-line-strong: var(--hv-line-strong);
+  --color-accent: var(--hv-accent);
+  --color-accent-soft: var(--hv-accent-soft);
+  --color-ink: var(--hv-ink);
+  --color-muted: var(--hv-muted);
+  --color-pass: var(--hv-pass);
+  --color-warn: var(--hv-warn);
+  --color-critical: var(--hv-critical);
+}
+
+@layer base {
+  :root {
+    /* 60% Base / 30% Surface / Elevated — Dark Mode (default) */
+    --hv-canvas: #060709;
+    --hv-surface: #0f1117;
+    --hv-elevated: #171a23;
+    --hv-line: rgba(255, 255, 255, 0.08);
+    --hv-line-strong: rgba(255, 255, 255, 0.18);
+
+    /* 10% Brand Accent — Neon Rose */
+    --hv-accent: #ff1e7a;
+    --hv-accent-soft: rgba(255, 30, 122, 0.14);
+    /* Same-hue derivative used only behind white text (buttons, active segment,
+       skip link, ::selection). #FF1E7A under white is 3.67:1; this is 4.68:1,
+       meeting the design.md 4.5:1 rule without changing the brand accent. */
+    --hv-accent-solid: #e01866;
+
+    /* Text */
+    --hv-ink: #f8f9fb;
+    --hv-muted: #9ca3af;
+
+    /* Semantic status — strictly separated from brand rose */
+    --hv-pass: #10b981;
+    --hv-warn: #f59e0b;
+    --hv-critical: #ef4444;
+
+    color-scheme: dark;
+  }
+
+  [data-theme="light"] {
+    --hv-canvas: #f5f6fa;
+    --hv-surface: #ffffff;
+    --hv-elevated: #eceef5;
+    --hv-line: rgba(15, 23, 42, 0.09);
+    --hv-line-strong: rgba(15, 23, 42, 0.2);
+
+    /* Deep Rose */
+    --hv-accent: #d91464;
+    --hv-accent-soft: rgba(217, 20, 100, 0.12);
+    /* Already 4.96:1 with white, so the solid variant matches the accent. */
+    --hv-accent-solid: #d91464;
+
+    --hv-ink: #0d1017;
+    --hv-muted: #4b5563;
+
+    /* Accessible on-light derivatives of the locked semantic hues.
+       Same hue family; keeps WCAG >= 4.5:1 on #FFFFFF surfaces. */
+    --hv-pass: #047857;
+    --hv-warn: #b45309;
+    --hv-critical: #b91c1c;
+
+    color-scheme: light;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--hv-canvas);
+    color: var(--hv-ink);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 0;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--font-mono);
+  }
+
+  button {
+    font-family: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--hv-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--hv-accent-solid);
+    color: #ffffff;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--hv-canvas);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--hv-line-strong);
+    border-radius: 999px;
+    border: 2px solid var(--hv-canvas);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--hv-muted);
+  }
+}
+
+@layer components {
+  /* ---------------------------------------------------------------- cards */
+  .card {
+    background-color: var(--hv-surface);
+    border: 1px solid var(--hv-line);
+    border-radius: 8px;
+    padding: 1rem;
+  }
+
+  .card-elevated {
+    background-color: var(--hv-elevated);
+    border: 1px solid var(--hv-line);
+    border-radius: 8px;
+    padding: 1rem;
+  }
+
+  .card-hover {
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+
+  .card-hover:hover {
+    background-color: var(--hv-elevated);
+    border-color: var(--hv-line-strong);
+  }
+
+  /* -------------------------------------------------------------- buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease,
+      color 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .btn-primary {
+    background-color: var(--hv-accent-solid);
+    color: #ffffff;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+
+  .btn-secondary {
+    background-color: var(--hv-surface);
+    border-color: var(--hv-line);
+    color: var(--hv-ink);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background-color: var(--hv-elevated);
+    border-color: var(--hv-line-strong);
+  }
+
+  .btn-ghost {
+    background-color: transparent;
+    color: var(--hv-muted);
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    background-color: var(--hv-elevated);
+    color: var(--hv-ink);
+  }
+
+  .btn-icon {
+    padding: 0.5rem;
+  }
+
+  .btn-sm {
+    padding: 0.375rem 0.625rem;
+    font-size: 0.8125rem;
+  }
+
+  /* --------------------------------------------------------------- inputs */
+  .input {
+    width: 100%;
+    min-width: 0;
+    border-radius: 8px;
+    border: 1px solid var(--hv-line);
+    background-color: var(--hv-surface);
+    color: var(--hv-ink);
+    padding: 0.6875rem 0.875rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  .input::placeholder {
+    color: var(--hv-muted);
+    opacity: 0.8;
+  }
+
+  .input:focus {
+    outline: none;
+    border-color: var(--hv-accent);
+    box-shadow: 0 0 0 3px var(--hv-accent-soft);
+  }
+
+  .input[aria-invalid="true"] {
+    border-color: var(--hv-critical);
+  }
+
+  .input[aria-invalid="true"]:focus {
+    box-shadow: 0 0 0 3px
+      color-mix(in srgb, var(--hv-critical) 18%, transparent);
+  }
+
+  .input-search {
+    padding-left: 2.25rem;
+  }
+
+  /* --------------------------------------------------------------- badges */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 999px;
+    border: 1px solid var(--hv-line);
+    padding: 0.125rem 0.5rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1.35;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .badge-pass {
+    color: var(--hv-pass);
+    border-color: color-mix(in srgb, var(--hv-pass) 40%, transparent);
+    background-color: color-mix(in srgb, var(--hv-pass) 12%, transparent);
+  }
+
+  .badge-warn {
+    color: var(--hv-warn);
+    border-color: color-mix(in srgb, var(--hv-warn) 40%, transparent);
+    background-color: color-mix(in srgb, var(--hv-warn) 12%, transparent);
+  }
+
+  .badge-critical {
+    color: var(--hv-critical);
+    border-color: color-mix(in srgb, var(--hv-critical) 40%, transparent);
+    background-color: color-mix(in srgb, var(--hv-critical) 12%, transparent);
+  }
+
+  .badge-neutral {
+    color: var(--hv-muted);
+    background-color: color-mix(in srgb, var(--hv-ink) 6%, transparent);
+  }
+
+  /* ------------------------------------------------- segmented mode toggle */
+  .segmented {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--hv-line);
+    border-radius: 999px;
+    background-color: var(--hv-surface);
+  }
+
+  .segment {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border: 0;
+    border-radius: 999px;
+    background-color: transparent;
+    color: var(--hv-muted);
+    padding: 0.375rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+
+  .segment:hover:not([aria-pressed="true"]) {
+    color: var(--hv-ink);
+    background-color: var(--hv-elevated);
+  }
+
+  .segment[aria-pressed="true"] {
+    background-color: var(--hv-accent-solid);
+    color: #ffffff;
+  }
+
+  /* ---------------------------------------------------------- typography */
+  .mono {
+    font-family: var(--font-mono);
+  }
+
+  .metric {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--hv-muted);
+  }
+
+  /* ---------------------------------------------------------- score bars */
+  .bar {
+    height: 6px;
+    width: 100%;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--hv-ink) 10%, transparent);
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: inherit;
+    transition: width 320ms ease;
+  }
+
+  /* -------------------------------------------------------------- tables */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--hv-line);
+    border-radius: 8px;
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+  }
+
+  .data-table th {
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--hv-line);
+    background-color: color-mix(in srgb, var(--hv-ink) 3%, transparent);
+    color: var(--hv-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .data-table td {
+    padding: 0.625rem 0.75rem;
+    border-bottom: 1px solid var(--hv-line);
+    vertical-align: top;
+  }
+
+  .data-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  /* --------------------------------------------------------------- code */
+  .code-block {
+    display: block;
+    border: 1px solid var(--hv-line);
+    border-radius: 6px;
+    background-color: var(--hv-canvas);
+    padding: 0.5rem 0.625rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  /* -------------------------------------------------------------- dialog */
+  .modal {
+    width: min(100% - 2rem, 46rem);
+    max-height: min(86vh, 54rem);
+    padding: 0;
+    border: 1px solid var(--hv-line-strong);
+    border-radius: 12px;
+    background-color: var(--hv-elevated);
+    color: var(--hv-ink);
+    overflow: hidden;
+  }
+
+  .modal[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .modal::backdrop {
+    background-color: rgba(3, 4, 6, 0.72);
+    backdrop-filter: blur(2px);
+  }
+
+  .modal-body {
+    overflow-y: auto;
+    padding: 1rem 1.25rem 1.5rem;
+  }
+
+  /* ------------------------------------------------------ skip navigation */
+  .skip-link {
+    position: absolute;
+    top: -3.5rem;
+    left: 0.75rem;
+    z-index: 50;
+    border-radius: 8px;
+    background-color: var(--hv-accent-solid);
+    color: #ffffff;
+    padding: 0.5rem 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: top 140ms ease;
+  }
+
+  .skip-link:focus-visible {
+    top: 0.75rem;
+  }
+
+  /* --------------------------------------------------------- hero accent */
+  .hero-glow {
+    background-image: radial-gradient(
+      70% 120% at 50% 0%,
+      color-mix(in srgb, var(--hv-accent) 8%, transparent) 0%,
+      transparent 68%
+    );
+  }
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
