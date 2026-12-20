@@ -157,8 +157,17 @@ for (const viewport of VIEWPORTS) {
       });
 
       test('rubric modal opens & closes with Esc', async ({ page }) => {
-        // Click rubric button
-        await page.locator('button[aria-haspopup="dialog"]').first().click();
+        // On mobile the desktop rubric button is hidden (hidden lg:inline-flex);
+        // open the nav panel and use the mobile rubric button instead.
+        const toggle = page.locator('[data-testid="nav-toggle"]');
+        const isMobile = await toggle.isVisible().catch(() => false);
+        if (isMobile && (await toggle.getAttribute('aria-expanded')) !== 'true') {
+          await toggle.click();
+        }
+        const rubricBtn = isMobile
+          ? page.locator('[data-testid="mobile-rubric-button"]')
+          : page.locator('button[aria-haspopup="dialog"]').first();
+        await rubricBtn.click();
 
         // Wait for modal to open
         const modal = page.locator('dialog[open]');

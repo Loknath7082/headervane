@@ -260,40 +260,40 @@ export function CiApiWorkbench() {
             <button
               role="tab"
               aria-selected={activeTab === 'github-actions'}
-              className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors shrink-0 ${
                 activeTab === 'github-actions'
-                  ? 'bg-ink text-canvas'
-                  : 'text-muted hover:text-ink'
+                  ? 'bg-ink text-canvas shadow-sm'
+                  : 'text-muted hover:text-ink hover:bg-slate-900/5 dark:hover:bg-white/10'
               }`}
               onClick={() => setActiveTab('github-actions')}
             >
-              <TerminalIcon className="h-3.5 w-3.5" />
+              <TerminalIcon className="h-3.5 w-3.5 shrink-0" />
               GitHub Actions
             </button>
             <button
               role="tab"
               aria-selected={activeTab === 'curl'}
-              className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors shrink-0 ${
                 activeTab === 'curl'
-                  ? 'bg-ink text-canvas'
-                  : 'text-muted hover:text-ink'
+                  ? 'bg-ink text-canvas shadow-sm'
+                  : 'text-muted hover:text-ink hover:bg-slate-900/5 dark:hover:bg-white/10'
               }`}
               onClick={() => setActiveTab('curl')}
             >
-              <TerminalIconAlias className="h-3.5 w-3.5" />
+              <TerminalIconAlias className="h-3.5 w-3.5 shrink-0" />
               curl + jq
             </button>
             <button
               role="tab"
               aria-selected={activeTab === 'fetch'}
-              className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors shrink-0 ${
                 activeTab === 'fetch'
-                  ? 'bg-ink text-canvas'
-                  : 'text-muted hover:text-ink'
+                  ? 'bg-ink text-canvas shadow-sm'
+                  : 'text-muted hover:text-ink hover:bg-slate-900/5 dark:hover:bg-white/10'
               }`}
               onClick={() => setActiveTab('fetch')}
             >
-              <CodeIcon className="h-3.5 w-3.5" />
+              <CodeIcon className="h-3.5 w-3.5 shrink-0" />
               Node / TS
             </button>
           </div>

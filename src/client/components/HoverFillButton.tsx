@@ -75,8 +75,22 @@ export function HoverFillButton({
     >
       {children}
       {withArrow ? (
-        <span aria-hidden="true" className="hover-fill-arrow -ml-0.5">
-          →
+        <span
+          aria-hidden="true"
+          className="hover-fill-arrow max-w-0 opacity-0 -translate-x-1.5 ml-0 overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        >
+          <svg
+            className="h-4 w-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M5 12h14" />
+            <path d="m13 6 6 6-6 6" />
+          </svg>
         </span>
       ) : null}
     </button>

@@ -156,6 +156,17 @@
     font-family: inherit;
   }
 
+  /* Global interactive cursor — finger pointer on every clickable control.
+     Disabled buttons/controls keep `cursor: not-allowed` via .btn:disabled
+     and .hover-fill:disabled rules in the components layer. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  summary,
+  a[href] {
+    cursor: pointer;
+  }
+
   :focus-visible {
     outline: 2px solid var(--hv-accent);
     outline-offset: 2px;
@@ -311,12 +322,15 @@
   }
 
   .hover-fill-arrow {
-    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: all 300ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .hover-fill:hover .hover-fill-arrow,
-  .hover-fill:focus-visible .hover-fill-arrow {
-    transform: translateX(3px);
+  .hover-fill:not(:disabled):hover .hover-fill-arrow,
+  .hover-fill:not(:disabled):focus-visible .hover-fill-arrow {
+    max-width: 20px;
+    opacity: 1;
+    transform: translateX(0);
+    margin-left: 0.5rem;
   }
 
   /* -------------------------------------------------------------- buttons */

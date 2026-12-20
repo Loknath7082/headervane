@@ -6,11 +6,11 @@
 
 | Field | Value |
 |-------|-------|
-| **Version** | `v1.2.2 — Senior Audit & E2E Suite Complete` |
+| **Version** | `v1.2.3 — UI Micro-Interaction & Mobile Polish` |
 | **Last Updated** | `2026-12-20` |
 | **Local Path** | `D:\Development\headervane` |
 | **Live URL** | `https://headervane.loklabs.workers.dev` |
-| **Current Active Milestone** | `v1.2.2 UI Redesign Milestone 4 (Final) — CI / API Tab Fixes, Cobalt Favicon Update, Final Brand-Color Sweep, Full Verification; 450 E2E tests passing across 6 viewport/theme combinations, all 6 verification gates pass, 100/100 A+ security headers preserved.` |
+| **Current Active Milestone** | `v1.2.3 UI Micro-Interaction & Mobile Polish — Global interactive cursor, HoverFillButton hidden-at-rest SVG arrow, CI/API segmented pill single-row fix, mobile search bar separation + 360px eyebrow, mobile navbar rubric-button hidden below lg; 450 E2E tests passing across 6 viewport/theme combinations, all 6 verification gates pass, 100/100 A+ security headers preserved.` |
 
 ---
 
@@ -25,6 +25,7 @@
 - `[x] M6: Full 6-Point Production Verification Gate + Cloudflare Deploy + Live Dogfooding A+ Check (Done: 2026-12-14)`
 - `[x] UI Redesign M3: Multi-Route Scanner, Header Diff & CSP Studio tabs — layout clutter, title overflow/truncation, sticky alignment fixed; Neon Rose accents removed (Done: 2026-12-20)`
 - `[x] UI Redesign M4: CI / API Tab Fixes — page header added, config card grid + WAF checkbox row fixed, segmented pill snippet tabs with Ink active state, snippet code block max-height, live API endpoint updated to headervane.loklabs.workers.dev, HoverFillButton for Run Live Test Call; Cobalt favicon H> mark; final brand-color sweep (rose→Cobalt/Ink in MultiRouteScanner + WhatYouGet); 450 E2E tests passing across 6 viewport/theme combos, all 6 verification gates pass (Done: 2026-12-20)`
+- `[x] v1.2.3 UI Micro-Interaction & Mobile Polish — Global interactive cursor in @layer base, HoverFillButton arrow hidden at rest + bold SVG reveal on hover/focus-visible, CI/API segmented pill single-row with Ink active state, mobile search bar separated input + CTA + 360px single-line eyebrow, mobile navbar Scoring Rubric button hidden below lg; 450 E2E tests passing across 6 viewport/theme combos, all 6 verification gates pass (Done: 2026-12-20)`
 
 > **Rule:** Only mark `[x]` AFTER all 6 verification gates pass for that milestone.
 
@@ -496,4 +497,10 @@
 - **Root Cause:** The agent constitution strictly gates which files the agent may modify.
 - **Fix:** All 6 gates verified green before editing `context/tasks.md`: `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors), `npm test` (414 passed, 12 files), `npm run build` (Vite + wrangler dry-run clean), `npx playwright test` (450 passed across 6 viewport/theme combos), plus visual verification of three tabs at 360/768/1280 dark/light.
 - **Prevention Rule:** Always run the full 6-point gate before touching `context/tasks.md`; append-only Mistakes Log — never delete or overwrite previous entries.
+
+### [2026-12-20] v1.2.3 UI Micro-Interaction & Mobile Polish — E2E rubric test selector on mobile
+- **Issue:** `e2e/headervane.spec.ts` rubric modal test clicked `button[aria-haspopup="dialog"].first()` which, after hiding the desktop rubric button below `lg` (`hidden lg:inline-flex`), resolved to a hidden element on mobile viewports.
+- **Root Cause:** The desktop `rubric-button` (`data-testid="rubric-button"`) is `display:none` below `lg`, but still present in the DOM, so Playwright's `.first()` matched a non-actionable hidden element on mobile.
+- **Fix:** Made the rubric test viewport-aware — opens the mobile nav panel when the hamburger is visible, then clicks `[data-testid="mobile-rubric-button"]` on mobile or `button[aria-haspopup="dialog"].first()` on desktop. Added `data-testid="mobile-rubric-button"` to the mobile rubric button in `AppHeader.tsx`.
+- **Prevention Rule:** When hiding an element via `hidden` at a breakpoint, ensure E2E tests use a visible fallback selector for the collapsed variant; never rely on `.first()` across responsive variants.
 

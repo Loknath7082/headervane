@@ -46,13 +46,13 @@ export function ScanHero({
   return (
     <section aria-labelledby="hero-title" className="hero-glow">
       <div className="mx-auto max-w-3xl pt-10 text-center sm:pt-14">
-        <p className="inline-flex max-w-full items-center justify-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold tracking-[0.12em] text-muted uppercase shadow-sm">
+        <p className="inline-flex max-w-full items-center justify-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[11px] sm:text-xs tracking-[0.08em] sm:tracking-[0.12em] text-muted uppercase shadow-sm whitespace-nowrap">
           <span
             className="h-2 w-2 shrink-0 rounded-full bg-cobalt"
             aria-hidden="true"
           />
-          <span className="min-w-0">
-            LIVE EDGE AUDIT · ZERO-LOG · FREE API
+          <span className="min-w-0 whitespace-nowrap">
+            LIVE EDGE · ZERO-LOG · FREE API
           </span>
         </p>
 
@@ -74,7 +74,7 @@ export function ScanHero({
           noValidate
           className="mx-auto mt-8 max-w-2xl"
         >
-          <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-2 shadow-md sm:flex-row">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:p-2 sm:rounded-2xl sm:border sm:border-hairline sm:bg-surface sm:shadow-md">
             <label htmlFor="target-url" className="sr-only">
               Target URL to scan
             </label>
@@ -86,10 +86,10 @@ export function ScanHero({
               autoComplete="url"
               autoCapitalize="none"
               spellCheck={false}
-              className={`h-12 w-full min-w-0 shrink-0 rounded-xl bg-transparent px-4 text-[15px] font-medium text-ink placeholder:text-muted focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none sm:flex-1 ${
+              className={`h-12 w-full min-w-0 shrink-0 rounded-xl border border-slate-300 dark:border-white/20 bg-surface px-4 text-[15px] font-medium text-ink placeholder:text-muted focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none sm:border-0 sm:bg-transparent sm:flex-1 ${
                 invalid ? 'ring-1 ring-critical' : ''
               }`}
-              placeholder="Enter domain (e.g. stripe.com or your-app.com)"
+              placeholder="Enter domain (e.g. stripe.com)"
               value={value}
               onChange={(event) => onChange(event.target.value)}
               aria-invalid={invalid}
@@ -101,7 +101,7 @@ export function ScanHero({
               type="submit"
               variant="solid"
               withArrow={!isLoading}
-              className="h-12 shrink-0 px-7 text-[15px]"
+              className="h-12 w-full sm:w-auto shrink-0 px-7 text-[15px]"
               disabled={isLoading}
               aria-busy={isLoading}
             >

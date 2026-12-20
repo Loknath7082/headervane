@@ -159,7 +159,7 @@ export function AppHeader({
 
           <HoverFillButton
             variant="solid"
-            className="h-10 px-3 sm:px-4"
+            className="hidden lg:inline-flex h-10 px-3 sm:px-4"
             onClick={onOpenRubric}
             aria-haspopup="dialog"
             aria-label="Scoring Rubric"
@@ -236,6 +236,7 @@ export function AppHeader({
                 onOpenRubric();
               }}
               aria-haspopup="dialog"
+              data-testid="mobile-rubric-button"
             >
               <BookIcon className="h-4 w-4" />
               Scoring Rubric
