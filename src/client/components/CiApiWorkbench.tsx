@@ -178,7 +178,7 @@ export function CiApiWorkbench() {
             <input
               id="ci-target-url"
               type="url"
-              className={`input h-11 ${urlError ? 'aria-invalid="true"' : ''}`}
+              className="input h-11"
               value={targetUrl}
               onChange={(e) => setTargetUrl(e.target.value)}
               placeholder="https://example.com"
@@ -244,7 +244,6 @@ export function CiApiWorkbench() {
             type="hidden"
             id="ci-api-base"
             value={apiBaseUrl || (typeof window !== 'undefined' ? window.location.origin : '')}
-            onChange={(e) => setApiBaseUrl(e.target.value)}
           />
         </div>
       </section>

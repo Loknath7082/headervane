@@ -33,7 +33,7 @@ const LEGAL: ReadonlyArray<{ doc: LegalDoc; label: string }> = [
 ];
 
 const FOOTER_LINK =
-  'w-fit rounded text-left text-sm text-muted transition-colors hover:text-cobalt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-canvas';
+  'w-fit min-h-[44px] sm:min-h-auto rounded text-left text-sm text-muted transition-colors hover:text-cobalt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-canvas';
 
 function FooterHeading({ children }: { children: ReactNode }) {
   return (
@@ -149,7 +149,7 @@ export function Footer({ view, onViewChange, onOpenRubric }: FooterProps) {
         {/* Minimal bottom bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line py-4">
           <span className="mono text-xs text-muted">
-            © 2026 HeaderVane · v1.2.2
+            © 2026 HeaderVane · v1.2.4
           </span>
           <span className="text-xs text-muted">Built by LokLabs</span>
         </div>

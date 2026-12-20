@@ -57,12 +57,19 @@ export function HoverFillButton({
     event.currentTarget.style.setProperty('--hv-fill-y', '50%');
   }, []);
 
+  // Only add `inline-flex` when the caller hasn't already set a display
+  // utility (e.g. `hidden lg:inline-flex` in AppHeader). An unconditional
+  // `inline-flex` would override `hidden` and reveal elements that should
+  // be collapsed below the `lg` breakpoint (Bug #3: inline-flex overrides hidden).
+  const hasDisplayUtility = /\b(hidden|flex|inline-flex|block|inline-block|grid|inline-grid|contents|flow-root|table|inline-table)\b/.test(className);
+  const displayClass = hasDisplayUtility ? '' : 'inline-flex';
+
   return (
     <button
       type={type}
       className={`hover-fill ${
         variant === 'solid' ? 'hover-fill-solid' : 'hover-fill-outline'
-      } inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed ${className}`}
+      } ${displayClass} min-h-[44px] sm:min-h-auto cursor-pointer items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed ${className}`}
       onPointerEnter={(event) => {
         anchorToPointer(event);
         onPointerEnter?.(event);
@@ -77,7 +84,7 @@ export function HoverFillButton({
       {withArrow ? (
         <span
           aria-hidden="true"
-          className="hover-fill-arrow max-w-0 opacity-0 -translate-x-1.5 ml-0 overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className="hover-fill-arrow inline-flex items-center overflow-hidden"
         >
           <svg
             className="h-4 w-4 shrink-0"

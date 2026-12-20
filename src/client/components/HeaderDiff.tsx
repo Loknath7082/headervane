@@ -111,17 +111,39 @@ export function HeaderDiff() {
     setDiffResult(null);
   }, [inputA, inputB, reportA, reportB, localErrorA, localErrorB]);
 
-  // Compare targets - compute diff
+  // Compare targets - compute diff. Scans both targets first if reports
+  // aren't already loaded, then computes the diff. Auto-compare (the
+  // useEffect below) still runs when both reports are already available.
+  // The button is enabled whenever both inputs contain non-empty valid URLs
+  // and nothing is scanning or computing (Fix: Compare Targets disabled deadlock).
   const handleCompare = useCallback(async () => {
-    if (!reportA?.ok || !reportB?.ok) return;
+    const parsedA = parseUserUrl(inputA);
+    const parsedB = parseUserUrl(inputB);
+    if (!parsedA || !parsedB || isLoadingA || isLoadingB || isDiffComputing) return;
 
     setIsDiffComputing(true);
-    // Small delay to show loading state
-    await new Promise(r => setTimeout(r, 50));
-    const diff = computeHeaderDiff(reportA.report, reportB.report);
-    setDiffResult(diff);
-    setIsDiffComputing(false);
-  }, [reportA, reportB]);
+    try {
+      // Use existing reports if available; otherwise scan both targets.
+      const outcomeA = reportA?.ok ? reportA : await performScan(parsedA.href);
+      const outcomeB = reportB?.ok ? reportB : await performScan(parsedB.href);
+
+      if (!outcomeA.ok || !outcomeB.ok) {
+        if (!reportA?.ok) setReportA(outcomeA);
+        if (!reportB?.ok) setReportB(outcomeB);
+        return;
+      }
+
+      setReportA(outcomeA);
+      setReportB(outcomeB);
+
+      // Small delay to show loading state
+      await new Promise(r => setTimeout(r, 50));
+      const diff = computeHeaderDiff(outcomeA.report, outcomeB.report);
+      setDiffResult(diff);
+    } finally {
+      setIsDiffComputing(false);
+    }
+  }, [reportA, reportB, inputA, inputB, isLoadingA, isLoadingB, isDiffComputing]);
 
   // Auto-compare when both reports are ready
   useEffect(() => {
@@ -262,7 +284,12 @@ export function HeaderDiff() {
             withArrow={!isDiffComputing}
             className="h-11 w-full sm:w-auto"
             onClick={handleCompare}
-            disabled={!reportA?.ok || !reportB?.ok || isDiffComputing}
+            disabled={!(
+              inputA.trim() &&
+              inputB.trim() &&
+              parseUserUrl(inputA) &&
+              parseUserUrl(inputB)
+            ) || isLoadingA || isLoadingB || isDiffComputing}
             aria-busy={isDiffComputing}
           >
             {isDiffComputing ? (
@@ -446,7 +473,9 @@ function TargetInput({
           <button
             type="button"
             className="btn btn-ghost btn-sm"
-            onClick={() => reportData && navigator.clipboard.writeText(reportData.scannedUrl)}
+            onClick={() => {
+              if (reportData) copyToClipboard(reportData.scannedUrl);
+            }}
             aria-label={`Copy ${label} URL`}
             title="Copy URL"
           >

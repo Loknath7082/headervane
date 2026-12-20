@@ -9,10 +9,13 @@
 
 import { test, expect } from '@playwright/test';
 
-// Viewport configurations matching our test matrix
+// Viewport configurations matching our test matrix (all 6 required viewports)
 const VIEWPORTS = [
-  { name: 'mobile', width: 360, height: 800 },
+  { name: 'mobile-360', width: 360, height: 800 },
+  { name: 'mobile-390', width: 390, height: 844 },
+  { name: 'mobile-430', width: 430, height: 932 },
   { name: 'tablet', width: 768, height: 1024 },
+  { name: 'desktop-small', width: 1024, height: 768 },
   { name: 'desktop', width: 1280, height: 800 },
 ];
 
@@ -325,6 +328,68 @@ for (const viewport of VIEWPORTS) {
         if (smallTargets.length > 0) {
           console.log('Small touch targets found:', smallTargets);
         }
+      });
+
+      test('header diff: Compare Targets becomes enabled with two valid URLs', async ({ page }) => {
+        await page.goto('/?tab=header-diff');
+        await page.waitForLoadState('networkidle');
+
+        const inputA = page.locator('input[id*="target-a"]').first();
+        const inputB = page.locator('input[id*="target-b"]').first();
+        const compareBtn = page.locator('button:has-text("Compare Targets")').first();
+
+        await expect(inputA).toBeVisible();
+        await expect(inputB).toBeVisible();
+        // Button starts disabled (no URLs entered)
+        await expect(compareBtn).toBeDisabled();
+
+        // Type two valid URLs
+        await inputA.fill('https://example.com');
+        await inputB.fill('https://example.org');
+
+        // Button should now be enabled (solid Ink style)
+        await expect(compareBtn).toBeEnabled();
+      });
+
+      test('mobile navbar: rubric-button is NOT visible below lg (360px)', async ({ page }) => {
+        // Only assert on mobile viewports (< 768px)
+        if (page.viewportSize()!.width >= 768) return;
+
+        const rubricBtn = page.locator('[data-testid="rubric-button"]').first();
+        await expect(rubricBtn).not.toBeVisible();
+
+        // The mobile rubric button inside the nav panel should be hidden until the panel opens
+        const mobileRubricBtn = page.locator('[data-testid="mobile-rubric-button"]').first();
+        await expect(mobileRubricBtn).not.toBeVisible();
+      });
+
+      test('hover-fill-arrow: opacity transitions 0 → 1 on hover', async ({ page }) => {
+        await page.goto('/');
+        await page.waitForLoadState('networkidle');
+
+        // Find a HoverFillButton with an arrow (e.g., the Scan Target button)
+        const scanBtn = page.locator('button[type="submit"]:has-text("Scan Target")').first();
+        await expect(scanBtn).toBeVisible();
+
+        // Arrow span inside the button. At rest it has max-width: 0 (zero bounding box),
+        // so Playwright's toBeVisible()/hover() would fail on the arrow itself — we check
+        // computed style instead, and hover over the parent button to trigger the reveal.
+        const arrow = scanBtn.locator('.hover-fill-arrow').first();
+
+        // At rest, computed opacity should be 0
+        const restOpacity = await arrow.evaluate((el) => {
+          return window.getComputedStyle(el).opacity;
+        });
+        expect(restOpacity).toBe('0');
+
+        // Hover the parent button: CSS rule .hover-fill:hover .hover-fill-arrow reveals the arrow
+        await scanBtn.hover();
+        await page.waitForTimeout(350); // Wait for 300ms transition to complete
+
+        const hoverOpacity = await arrow.evaluate((el) => {
+          return window.getComputedStyle(el).opacity;
+        });
+        expect(hoverOpacity).toBe('1');
       });
 
       test('focus rings visible on Tab navigation', async ({ page }) => {

@@ -86,7 +86,7 @@ export function ScanHero({
               autoComplete="url"
               autoCapitalize="none"
               spellCheck={false}
-              className={`h-12 w-full min-w-0 shrink-0 rounded-xl border border-slate-300 dark:border-white/20 bg-surface px-4 text-[15px] font-medium text-ink placeholder:text-muted focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none sm:border-0 sm:bg-transparent sm:flex-1 ${
+              className={`h-12 w-full min-w-0 shrink-0 rounded-xl border border-line bg-surface px-4 text-[15px] font-medium text-ink placeholder:text-muted focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none sm:border-0 sm:bg-transparent sm:flex-1 ${
                 invalid ? 'ring-1 ring-critical' : ''
               }`}
               placeholder="Enter domain (e.g. stripe.com)"
@@ -124,7 +124,7 @@ export function ScanHero({
                 type="button"
                 onClick={() => onSelectSample(target)}
                 disabled={isLoading}
-                className="rounded-full border border-line bg-surface px-3.5 py-1.5 font-mono text-xs font-medium transition hover:border-cobalt hover:text-cobalt focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-55"
+                className="rounded-full min-h-[44px] sm:min-h-auto border border-line bg-surface px-3.5 py-1.5 font-mono text-xs font-medium transition hover:border-cobalt hover:text-cobalt focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-55"
               >
                 {target}
               </button>
