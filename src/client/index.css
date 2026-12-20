@@ -1,10 +1,16 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   HeaderVane — Obsidian & Neon Rose
-   Locked 60-30-10 design system from context/design.md.
-   Fonts are self-hosted via @fontsource-variable (zero third-party requests).
+   HeaderVane — Monochrome Ink + Cobalt (Option 2)
+   Tactile, precision-instrument surface language: monochrome ink text, hairline
+   borders, a physical bottom bevel, and a single Cobalt accent used sparingly.
+   Fonts stay self-hosted via @fontsource-variable (zero third-party requests),
+   so `font-src 'self'` and the 100/100 A+ self-hardening score are preserved.
    ========================================================================== */
+
+/* The app switches themes with `data-theme` on <html>, so Tailwind's default
+   `prefers-color-scheme` dark variant has to be re-pointed at that attribute. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
   --font-sans: "Inter Variable", system-ui, -apple-system, BlinkMacSystemFont,
@@ -19,11 +25,18 @@
 @theme inline {
   --color-canvas: var(--hv-canvas);
   --color-surface: var(--hv-surface);
+  --color-subtle: var(--hv-subtle);
+  --color-footerbg: var(--hv-footer);
   --color-elevated: var(--hv-elevated);
   --color-line: var(--hv-line);
+  --color-hairline: var(--hv-line);
   --color-line-strong: var(--hv-line-strong);
+  --color-bevel: var(--hv-bevel);
   --color-accent: var(--hv-accent);
+  --color-cobalt: var(--hv-accent);
+  --color-accent-hover: var(--hv-accent-hover);
   --color-accent-soft: var(--hv-accent-soft);
+  --color-accent-solid: var(--hv-accent-solid);
   --color-ink: var(--hv-ink);
   --color-muted: var(--hv-muted);
   --color-pass: var(--hv-pass);
@@ -33,26 +46,31 @@
 
 @layer base {
   :root {
-    /* 60% Base / 30% Surface / Elevated — Dark Mode (default) */
-    --hv-canvas: #060709;
-    --hv-surface: #0f1117;
-    --hv-elevated: #171a23;
-    --hv-line: rgba(255, 255, 255, 0.08);
-    --hv-line-strong: rgba(255, 255, 255, 0.18);
+    /* Dark Mode (default) — high-contrast canvas, never dim or blended text */
+    --hv-canvas: #090c11;
+    --hv-surface: #131822;
+    --hv-subtle: #1b2230;
+    --hv-footer: #0d1118;
+    --hv-elevated: #1b2230;
+    --hv-card-gradient: linear-gradient(180deg, #161d29 0%, #111620 100%);
+    /* Physical bottom bevel — the "raised edge" of a tactile surface */
+    --hv-bevel: #05070b;
+    --hv-line: rgba(255, 255, 255, 0.14);
+    --hv-line-strong: rgba(255, 255, 255, 0.28);
 
-    /* 10% Brand Accent — Neon Rose */
-    --hv-accent: #ff1e7a;
-    --hv-accent-soft: rgba(255, 30, 122, 0.14);
-    /* Same-hue derivative used only behind white text (buttons, active segment,
-       skip link, ::selection). #FF1E7A under white is 3.67:1; this is 4.68:1,
-       meeting the design.md 4.5:1 rule without changing the brand accent. */
-    --hv-accent-solid: #e01866;
+    /* Bright Cobalt accent (text, borders, focus) */
+    --hv-accent: #3b82f6;
+    --hv-accent-hover: #2563eb;
+    --hv-accent-soft: rgba(59, 130, 246, 0.16);
+    /* Same-hue derivative used only behind white text (CTA fills, active
+       segment, skip link, ::selection). White on #3B82F6 is 3.68:1 and fails
+       AA; white on #2563EB is 5.17:1. */
+    --hv-accent-solid: #2563eb;
 
-    /* Text */
-    --hv-ink: #f8f9fb;
-    --hv-muted: #9ca3af;
+    --hv-ink: #f8fafc;
+    --hv-muted: #cbd5e1;
 
-    /* Semantic status — strictly separated from brand rose */
+    /* Semantic status — strictly separated from the Cobalt brand accent */
     --hv-pass: #10b981;
     --hv-warn: #f59e0b;
     --hv-critical: #ef4444;
@@ -61,22 +79,25 @@
   }
 
   [data-theme="light"] {
-    --hv-canvas: #f5f6fa;
+    --hv-canvas: #f8f9fa;
     --hv-surface: #ffffff;
-    --hv-elevated: #eceef5;
-    --hv-line: rgba(15, 23, 42, 0.09);
-    --hv-line-strong: rgba(15, 23, 42, 0.2);
+    --hv-subtle: #eef2f6;
+    --hv-footer: #ffffff;
+    --hv-elevated: #eef2f6;
+    --hv-card-gradient: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    --hv-bevel: #cbd5e1;
+    --hv-line: rgba(15, 23, 42, 0.11);
+    --hv-line-strong: rgba(15, 23, 42, 0.24);
 
-    /* Deep Rose */
-    --hv-accent: #d91464;
-    --hv-accent-soft: rgba(217, 20, 100, 0.12);
-    /* Already 4.96:1 with white, so the solid variant matches the accent. */
-    --hv-accent-solid: #d91464;
+    --hv-accent: #2563eb;
+    --hv-accent-hover: #1d4ed8;
+    --hv-accent-soft: rgba(37, 99, 235, 0.12);
+    --hv-accent-solid: #2563eb;
 
-    --hv-ink: #0d1017;
-    --hv-muted: #4b5563;
+    --hv-ink: #0f172a;
+    --hv-muted: #475569;
 
-    /* Accessible on-light derivatives of the locked semantic hues.
+    /* Accessible on-light derivatives of the semantic hues.
        Same hue family; keeps WCAG >= 4.5:1 on #FFFFFF surfaces. */
     --hv-pass: #047857;
     --hv-warn: #b45309;
@@ -103,6 +124,10 @@
     background-color: var(--hv-canvas);
     color: var(--hv-ink);
     font-family: var(--font-sans);
+    /* 15px / 450 keeps Inter crisp on laptops, tablets and phones without
+       letting the base size override Tailwind text utilities. */
+    font-size: 15px;
+    font-weight: 450;
     line-height: 1.55;
     transition: background-color 200ms ease, color 200ms ease;
   }
@@ -184,6 +209,114 @@
   .card-hover:hover {
     background-color: var(--hv-elevated);
     border-color: var(--hv-line-strong);
+  }
+
+  /* --------------------------------------------------- tactile card surface */
+  /* 1px hairline + 3px physical bottom bevel + soft elevation. The bevel is
+     what makes the surface read as a raised physical object. */
+  .card-3d {
+    background-color: var(--hv-surface);
+    background-image: var(--hv-card-gradient);
+    border: 1px solid var(--hv-line);
+    border-bottom: 3px solid var(--hv-bevel);
+    border-radius: 10px;
+    box-shadow:
+      0 1px 2px rgba(2, 6, 23, 0.06),
+      0 12px 26px -20px rgba(2, 6, 23, 0.5);
+  }
+
+  .card-3d-interactive {
+    transition:
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms ease,
+      box-shadow 220ms ease;
+  }
+
+  /* Pointer-only affordance: touch devices never get a sticky hover state. */
+  @media (hover: hover) and (pointer: fine) {
+    .card-3d-interactive:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--hv-accent) 42%, var(--hv-line));
+      border-bottom-color: var(--hv-accent);
+      box-shadow:
+        0 1px 2px rgba(2, 6, 23, 0.06),
+        0 18px 34px -20px color-mix(in srgb, var(--hv-accent) 45%, transparent);
+    }
+  }
+
+  /* -------------------------------------------- pointer-anchored fill button */
+  /* `.hover-fill::before` is a Cobalt disc clipped to a circle anchored at the
+     pointer (--hv-fill-x/y set by HoverFillButton). Base fills stay on
+     --hv-accent-solid so white text is always >= 4.5:1 (WCAG AA). */
+  .hover-fill {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    transition:
+      color 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .hover-fill::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--hv-accent-solid);
+    clip-path: circle(0% at var(--hv-fill-x, 50%) var(--hv-fill-y, 50%));
+    transition: clip-path 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .hover-fill:hover::before,
+  .hover-fill:focus-visible::before {
+    clip-path: circle(140% at var(--hv-fill-x, 50%) var(--hv-fill-y, 50%));
+  }
+
+  .hover-fill:hover,
+  .hover-fill:focus-visible {
+    color: #ffffff;
+    border-color: var(--hv-accent-solid);
+  }
+
+  .hover-fill-solid {
+    background-color: var(--hv-ink);
+    border-color: var(--hv-ink);
+    color: var(--hv-canvas);
+  }
+
+  .hover-fill-outline {
+    background-color: var(--hv-surface);
+    border-color: var(--hv-line);
+    color: var(--hv-ink);
+  }
+
+  /* Disabled state stays neutral and legible instead of a washed-out fill. */
+  .hover-fill:disabled {
+    background-color: var(--hv-subtle);
+    border-color: var(--hv-line);
+    color: var(--hv-muted);
+    cursor: not-allowed;
+  }
+
+  .hover-fill:disabled::before {
+    display: none;
+  }
+
+  .hover-fill:disabled:hover,
+  .hover-fill:disabled:focus-visible {
+    background-color: var(--hv-subtle);
+    border-color: var(--hv-line);
+    color: var(--hv-muted);
+  }
+
+  .hover-fill-arrow {
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .hover-fill:hover .hover-fill-arrow,
+  .hover-fill:focus-visible .hover-fill-arrow {
+    transform: translateX(3px);
   }
 
   /* -------------------------------------------------------------- buttons */
@@ -449,6 +582,9 @@
   .modal {
     width: min(100% - 2rem, 46rem);
     max-height: min(86vh, 54rem);
+    /* Tailwind preflight zeroes `*` margins, which strips the UA `margin: auto`
+       that centers a modal <dialog> in the top layer. Restore it. */
+    margin: auto;
     padding: 0;
     border: 1px solid var(--hv-line-strong);
     border-radius: 12px;
@@ -537,5 +673,10 @@ body:has(dialog[open]) {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* Motion is decoration here — keep the surface still when motion is off. */
+  .card-3d-interactive:hover {
+    transform: none;
   }
 }

@@ -25,13 +25,57 @@ function Icon({
   );
 }
 
-export function BrandMark({ className }: IconProps) {
+export interface BrandMarkProps {
+  /** Sizes the rounded tile. */
+  className?: string;
+  /** Sizes the monogram inside the tile. */
+  glyphClassName?: string;
+}
+
+/**
+ * HeaderVane brand mark — a crisp geometric `H>` monogram in an ink tile.
+ * The tile inverts with the theme (`bg-ink text-canvas`); the chevron is the
+ * single Cobalt accent (#3B82F6) so the mark reads as brand, not as status.
+ */
+export function BrandMark({
+  className = 'h-9 w-9',
+  glyphClassName = 'h-5 w-5',
+}: BrandMarkProps = {}) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center justify-center rounded-lg bg-ink text-canvas ${className}`}
+      aria-hidden="true"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        className={glyphClassName}
+        focusable="false"
+        aria-hidden="true"
+      >
+        <path
+          d="M4 5v14M11 5v14M4 12h7"
+          stroke="currentColor"
+          strokeWidth={2.5}
+          strokeLinecap="square"
+          strokeLinejoin="miter"
+        />
+        <path
+          d="m14 6.5 5 5.5-5 5.5"
+          stroke="#3B82F6"
+          strokeWidth={2.5}
+          strokeLinecap="square"
+          strokeLinejoin="miter"
+        />
+      </svg>
+    </span>
+  );
+}
+
+export function MenuIcon({ className }: IconProps) {
   return (
     <Icon className={className}>
-      <path d="M12 3v18" />
-      <path d="M4 8h12" />
-      <path d="M15 4.5 19 8l-4 3.5" />
-      <path d="M8 17h8" />
+      <path d="M4 7h16M4 12h16M4 17h16" />
     </Icon>
   );
 }

@@ -61,40 +61,42 @@ export function CspStudio() {
   }, []);
 
   return (
-    <div className="space-y-6" role="region" aria-label="CSP Studio">
+    <div className="pb-8" role="region" aria-label="CSP Studio">
       {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-xl font-semibold">CSP Studio</h2>
-          <p className="text-sm text-muted mt-1">
-            Build strict Content-Security-Policy headers with curated presets and patch console violations locally.
-          </p>
-        </div>
-        {patchesAppliedRef.current && (
-          <div className="badge badge-pass flex items-center gap-1.5 animate-pulse">
-            <svg className="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-              <path d="M12 3a9 9 0 1 0 9 9" />
-            </svg>
-            Patches applied to builder
+      <div className="mb-6 pt-8 sm:pt-10">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">CSP Studio</h1>
+            <p className="mt-2 text-[15px] text-muted sm:text-base">
+              Build strict Content-Security-Policy headers with curated presets and patch console violations locally.
+            </p>
           </div>
-        )}
+          {patchesAppliedRef.current && (
+            <div className="badge badge-pass flex shrink-0 items-center gap-1.5 animate-pulse">
+              <svg className="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                <path d="M12 3a9 9 0 1 0 9 9" />
+              </svg>
+              Patches applied to builder
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Two-column layout on desktop, stacked on mobile */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid items-start gap-8 lg:grid-cols-[1.25fr_0.95fr]">
         {/* CSP Builder */}
         <section aria-labelledby="builder-heading" className="min-w-0">
           <CspBuilder policy={policy} onPolicyChange={handlePolicyChange} />
         </section>
 
         {/* Console Violation Patcher */}
-        <section aria-labelledby="patcher-heading" className="min-w-0">
+        <section aria-labelledby="patcher-heading" className="min-w-0 lg:sticky lg:top-24">
           <CspPatcher onPatchesReady={handlePatchesReady} builderPolicy={policy} />
         </section>
       </div>
 
       {/* Quick reference */}
-      <details className="card">
+      <details className="card-3d mt-8 rounded-2xl p-5 sm:p-6">
         <summary className="cursor-pointer flex items-center gap-2">
           <span className="eyebrow">Quick Reference</span>
           <svg className="h-4 w-4 ml-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>

@@ -31,6 +31,7 @@ import {
   ServerIcon,
   CodeIcon,
 } from './Icons';
+import { HoverFillButton } from './HoverFillButton';
 import { formatTimestamp } from '../utils/score';
 
 export function HeaderDiff() {
@@ -169,50 +170,53 @@ export function HeaderDiff() {
   const isHoldB = reportB?.ok === true && reportB.report.grade === 'HOLD';
 
   return (
-    <div className="space-y-6" role="region" aria-label="Header Diff">
+    <div className="pb-8" role="region" aria-label="Header Diff">
       {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-xl font-semibold">Header Diff</h2>
-          <p className="text-sm text-muted mt-1">
-            Compare security headers between two targets (e.g., Production vs Staging) to detect drift.
-          </p>
-        </div>
-        {diffResult && (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={handleDownloadMarkdown}
-              aria-label="Download Header Drift Markdown report"
-            >
-              <DownloadIcon className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Export .md</span>
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => setShowAiPrompt(true)}
-              aria-haspopup="dialog"
-              disabled={isHoldA || isHoldB}
-            >
-              <CopyIcon className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Copy Diff for AI</span>
-              <span className="sm:hidden">AI Prompt</span>
-            </button>
+      <div className="mx-auto mb-6 max-w-4xl pt-8 sm:pt-10">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">Header Diff</h1>
+            <p className="mt-2 text-[15px] text-muted sm:text-base">
+              Compare security headers between two targets (e.g., Production vs Staging) to detect drift.
+            </p>
           </div>
-        )}
+          {diffResult && (
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm h-10"
+                onClick={handleDownloadMarkdown}
+                aria-label="Download Header Drift Markdown report"
+              >
+                <DownloadIcon className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Export .md</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm h-10"
+                onClick={() => setShowAiPrompt(true)}
+                aria-haspopup="dialog"
+                disabled={isHoldA || isHoldB}
+              >
+                <CopyIcon className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Copy Diff for AI</span>
+                <span className="sm:hidden">AI Prompt</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
+      <div className="mx-auto max-w-4xl space-y-6">
       {/* Dual Target Input Form */}
-      <section className="card space-y-4" aria-labelledby="targets-heading">
+      <section className="card-3d mx-auto max-w-4xl space-y-5 rounded-2xl p-6 sm:p-7" aria-labelledby="targets-heading">
         <h3 id="targets-heading" className="eyebrow">Targets</h3>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid items-end gap-4 md:grid-cols-[1fr_auto_1fr]">
           {/* Target A */}
           <TargetInput
             label="Target A (Baseline / Production)"
-            icon={ServerIcon}
+            badge="A"
             value={inputA}
             onChange={setInputA}
             onSubmit={handleScanA}
@@ -226,18 +230,20 @@ export function HeaderDiff() {
           {/* Swap Button */}
           <button
             type="button"
-            className="btn btn-ghost btn-sm self-center sm:hidden"
+            className="mx-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-hairline bg-subtle text-muted transition hover:border-cobalt hover:text-cobalt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-50"
             onClick={handleSwap}
             aria-label="Swap Target A and Target B"
             title="Swap targets"
+            disabled={isLoadingA || isLoadingB}
           >
-            <SwapIcon className="h-4 w-4" />
+            <SwapIcon className="h-4 w-4" aria-hidden="true" />
+            <span className="sr-only">Swap A ↔ B</span>
           </button>
 
           {/* Target B */}
           <TargetInput
             label="Target B (Compare / Staging)"
-            icon={CodeIcon}
+            badge="B"
             value={inputB}
             onChange={setInputB}
             onSubmit={handleScanB}
@@ -249,43 +255,30 @@ export function HeaderDiff() {
           />
         </div>
 
-        {/* Swap button on desktop */}
-        <div className="hidden sm:flex justify-center">
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm flex items-center gap-1.5"
-            onClick={handleSwap}
-            aria-label="Swap Target A and Target B"
-            disabled={isLoadingA || isLoadingB}
-          >
-            <SwapIcon className="h-4 w-4" />
-            Swap A ↔ B
-          </button>
-        </div>
-
         {/* Compare CTA */}
         <div className="flex justify-center pt-2">
-          <button
-            type="button"
-            className="btn btn-primary"
+          <HoverFillButton
+            variant="solid"
+            withArrow={!isDiffComputing}
+            className="h-11 w-full sm:w-auto"
             onClick={handleCompare}
             disabled={!reportA?.ok || !reportB?.ok || isDiffComputing}
             aria-busy={isDiffComputing}
           >
             {isDiffComputing ? (
               <>
-                <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                   <path d="M12 3a9 9 0 1 0 9 9" />
                 </svg>
                 Comparing…
               </>
             ) : (
               <>
-                <ShieldIcon className="h-4 w-4" />
+                <ShieldIcon className="h-4 w-4" aria-hidden="true" />
                 Compare Targets
               </>
             )}
-          </button>
+          </HoverFillButton>
         </div>
 
         {/* Per-target error messages */}
@@ -325,6 +318,7 @@ export function HeaderDiff() {
           <CspDirectiveDiffSection diff={diffResult} />
         </>
       )}
+      </div>
 
       {/* AI Prompt Modal */}
       {showAiPrompt && diffResult && (
@@ -351,7 +345,7 @@ export function HeaderDiff() {
 
 interface TargetInputProps {
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  badge: 'A' | 'B';
   value: string;
   onChange: (value: string) => void;
   onSubmit: (value: string) => void;
@@ -364,7 +358,7 @@ interface TargetInputProps {
 
 function TargetInput({
   label,
-  icon: Icon,
+  badge,
   value,
   onChange,
   onSubmit,
@@ -387,8 +381,15 @@ function TargetInput({
   return (
     <div className={`space-y-3 ${disabled ? 'opacity-50' : ''}`}>
       <label htmlFor={`target-${label.toLowerCase().replace(/\s+/g, '-')}`} className="block">
-        <div className="flex items-center gap-1.5 text-sm font-medium mb-1.5">
-          <Icon className="h-3.5 w-3.5 text-muted" />
+        <div className="mb-1.5 flex items-center gap-2 text-sm font-medium">
+          <span
+            className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-mono text-[11px] font-bold ${
+              badge === 'A' ? 'bg-ink text-canvas' : 'bg-cobalt text-white dark:bg-accent-solid'
+            }`}
+            aria-hidden="true"
+          >
+            {badge}
+          </span>
           {label}
         </div>
         <div className="relative">

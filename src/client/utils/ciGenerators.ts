@@ -29,7 +29,7 @@ export interface CiGeneratorOptions {
   minScore: number;
   /** Fail CI if WAF challenge results in HOLD grade. Default: false. */
   failOnWafHold: boolean;
-  /** Base URL of the HeaderVane API (e.g., "https://headervane.example.com"). */
+  /** Base URL of the HeaderVane API (e.g., "https://headervane.loklabs.workers.dev"). */
   apiBaseUrl: string;
 }
 

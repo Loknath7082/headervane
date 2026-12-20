@@ -24,6 +24,7 @@ import {
 } from '../utils/cspPatcher';
 import { copyToClipboard } from '../utils/exporters';
 import type { CspPolicy } from '../utils/cspBuilder';
+import { HoverFillButton } from './HoverFillButton';
 
 interface CspPatcherProps {
   onPatchesReady: (patches: PatchSuggestion[]) => void;
@@ -98,24 +99,31 @@ export function CspPatcher({ onPatchesReady, builderPolicy }: CspPatcherProps) {
   }, []);
 
   return (
-    <div className="space-y-6" role="region" aria-label="CSP Violation Patcher">
+    <div
+      className="card-3d min-w-0 space-y-6 rounded-2xl p-5 sm:p-6"
+      role="region"
+      aria-label="CSP Violation Patcher"
+    >
       {/* Header */}
       <div>
-        <h2 className="text-lg font-semibold flex items-center gap-2">
-          <TerminalIcon className="h-5 w-5" />
-          Console CSP Violation Patcher
+        <h2
+          id="patcher-heading"
+          className="flex items-start gap-2 text-lg font-bold tracking-[-0.01em]"
+        >
+          <TerminalIcon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 break-words">Console CSP Violation Patcher</span>
         </h2>
-        <p className="text-sm text-muted mt-1">
-          Paste Chrome/Edge/Firefox/Safari console CSP errors. 100% local — zero network calls.
-          <span className="badge badge-pass ml-2">Zero-Log Privacy</span>
+        <p className="mt-1.5 text-sm leading-relaxed text-muted">
+          Paste Chrome/Edge/Firefox/Safari console CSP errors. 100% local — zero network calls.{' '}
+          <span className="badge badge-pass ml-1 align-middle">Zero-Log Privacy</span>
         </p>
       </div>
 
       {/* Input Area */}
-      <section aria-labelledby="input-heading">
-        <div className="flex items-center justify-between mb-2">
+      <section aria-labelledby="input-heading" className="min-w-0">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h3 id="input-heading" className="eyebrow">Console Errors</h3>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               className="btn btn-secondary btn-sm"
@@ -138,7 +146,7 @@ export function CspPatcher({ onPatchesReady, builderPolicy }: CspPatcherProps) {
         </div>
 
         <textarea
-          className="input font-mono text-[12px] min-h-[180px] resize-y"
+          className="input min-h-[180px] resize-y font-mono text-[12px]"
           placeholder={!showSample
             ? 'Paste one or more CSP console error lines here…\n\nExample:\nRefused to load the script \'https://apis.google.com/js/platform.js\' because it violates the following Content Security Policy directive: "script-src \'self\'".'
             : 'Sample loaded — edit or clear to add your own errors.'
@@ -148,29 +156,30 @@ export function CspPatcher({ onPatchesReady, builderPolicy }: CspPatcherProps) {
           aria-describedby="input-hint"
           spellCheck={false}
         />
-        <p id="input-hint" className="text-xs text-muted mt-1">
+        <p id="input-hint" className="mt-1 text-xs leading-relaxed text-muted">
           Supports Chrome, Edge, Firefox, Safari formats. Multi-line paste OK.
           Extension noise (chrome-extension://, moz-extension://, etc.) is auto-filtered.
         </p>
 
-        <div className="mt-3 flex items-center gap-3">
-          <button
-            type="button"
-            className="btn btn-primary"
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <HoverFillButton
+            variant="solid"
+            withArrow={false}
+            className="h-11"
             onClick={handleParse}
             disabled={!input.trim()}
           >
-            <ShieldIcon className="h-3.5 w-3.5" />
+            <ShieldIcon className="h-3.5 w-3.5" aria-hidden="true" />
             Analyze & Patch
-          </button>
+          </HoverFillButton>
           {parsed && (
-            <span className="text-sm text-muted">
+            <span className="min-w-0 text-sm text-muted">
               {parsed.violations.length} actionable violation(s)
               {parsed.filteredCount > 0 && (
                 <>
                   {' · '}
-                  <span className="badge badge-neutral">
-                    <FilterIcon className="h-2.5 w-2.5" />
+                  <span className="badge badge-neutral max-w-full whitespace-normal text-left">
+                    <FilterIcon className="h-2.5 w-2.5 shrink-0" />
                     {parsed.filteredCount} extension noise filtered
                   </span>
                 </>
@@ -182,18 +191,18 @@ export function CspPatcher({ onPatchesReady, builderPolicy }: CspPatcherProps) {
 
       {/* Summary */}
       {parsed && (
-        <section aria-labelledby="summary-heading" className="card">
+        <section aria-labelledby="summary-heading" className="card min-w-0">
           <h3 id="summary-heading" className="eyebrow mb-2">Analysis Summary</h3>
-          <p className="text-sm text-muted">{parsed.summary}</p>
+          <p className="break-words text-sm leading-relaxed text-muted">{parsed.summary}</p>
           {parsed.extensionNoise.length > 0 && (
             <details className="mt-3" open>
-              <summary className="cursor-pointer text-sm text-warn flex items-center gap-1.5">
-                <FilterIcon className="h-3.5 w-3.5" />
+              <summary className="flex cursor-pointer items-center gap-1.5 text-sm text-warn">
+                <FilterIcon className="h-3.5 w-3.5 shrink-0" />
                 Filtered Browser Extension Noise ({parsed.extensionNoise.length})
               </summary>
               <ul className="mt-2 space-y-1 text-xs text-muted">
                 {parsed.extensionNoise.map((v, i) => (
-                  <li key={i} className="mono truncate max-w-[400px]">{v.blockedUrl}</li>
+                  <li key={i} className="mono break-all">{v.blockedUrl}</li>
                 ))}
               </ul>
             </details>
@@ -203,7 +212,7 @@ export function CspPatcher({ onPatchesReady, builderPolicy }: CspPatcherProps) {
 
       {/* Violations List */}
       {parsed && parsed.violations.length > 0 && (
-        <section aria-labelledby="violations-heading">
+        <section aria-labelledby="violations-heading" className="min-w-0">
           <h3 id="violations-heading" className="eyebrow mb-3">Actionable Violations</h3>
           <div className="space-y-2" role="list">
             {parsed.violations.map((violation, index) => (
@@ -221,10 +230,10 @@ export function CspPatcher({ onPatchesReady, builderPolicy }: CspPatcherProps) {
 
       {/* No violations state */}
       {parsed && parsed.violations.length === 0 && input.trim() && (
-        <section className="card text-center py-8">
-          <ShieldIcon className="h-10 w-10 mx-auto text-pass mb-3" />
-          <h3 className="font-medium mb-1">No Actionable Violations Found</h3>
-          <p className="text-sm text-muted">
+        <section className="card min-w-0 py-8 text-center">
+          <ShieldIcon className="mx-auto mb-3 h-10 w-10 text-pass" />
+          <h3 className="mb-1 font-medium">No Actionable Violations Found</h3>
+          <p className="text-sm leading-relaxed text-muted">
             {parsed.filteredCount > 0
               ? `All ${parsed.filteredCount} violations were browser extension noise — safe to ignore.`
               : 'The pasted text did not contain recognizable CSP violations.'}
@@ -234,8 +243,8 @@ export function CspPatcher({ onPatchesReady, builderPolicy }: CspPatcherProps) {
 
       {/* Patches / Suggestions */}
       {patches.length > 0 && (
-        <section aria-labelledby="patches-heading">
-          <div className="flex items-center justify-between mb-3">
+        <section aria-labelledby="patches-heading" className="min-w-0">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h3 id="patches-heading" className="eyebrow">Minimal Safe Patches</h3>
             <button
               type="button"
@@ -263,10 +272,10 @@ export function CspPatcher({ onPatchesReady, builderPolicy }: CspPatcherProps) {
 
       {/* Empty state */}
       {!input.trim() && (
-        <section className="card text-center py-10">
-          <TerminalIcon className="h-12 w-12 mx-auto text-line-strong mb-3" />
-          <h3 className="font-medium mb-1">Paste Console Errors to Begin</h3>
-          <p className="text-sm text-muted max-w-md mx-auto">
+        <section className="card min-w-0 py-10 text-center">
+          <TerminalIcon className="mx-auto mb-3 h-12 w-12 text-line-strong" />
+          <h3 className="mb-1 font-medium">Paste Console Errors to Begin</h3>
+          <p className="mx-auto max-w-md text-sm leading-relaxed text-muted">
             Copy CSP violation lines from your browser DevTools Console (Chrome, Edge, Firefox, Safari)
             and paste them above. The patcher will extract violated directives, blocked origins, and
             suggest minimal safe fixes — filtering out browser extension noise automatically.
@@ -300,19 +309,19 @@ function ViolationCard({ violation, isExpanded, onToggleExpand, onCopy }: Violat
   const key = `${violation.directive}:${violation.blockedOrigin}`;
 
   return (
-    <div className="card card-hover" role="listitem">
+    <div className="card card-hover min-w-0" role="listitem">
       <button
         type="button"
-        className="w-full flex items-start gap-3 p-0"
+        className="flex w-full min-w-0 items-start gap-3 p-0 text-left"
         onClick={() => onToggleExpand(key)}
         aria-expanded={isExpanded}
       >
-        <div className="flex-1 min-w-0 px-4 py-3">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="mono text-[11px] font-medium badge badge-critical">
+        <div className="min-w-0 flex-1 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mono badge badge-critical text-[11px] font-medium">
               {violation.directive}
             </span>
-            <span className="mono text-[11px] text-muted truncate flex-1 min-w-[150px]">
+            <span className="mono min-w-0 flex-1 break-all text-[11px] text-muted">
               {violation.blockedOrigin}
             </span>
             {violation.isInline && (
@@ -326,9 +335,9 @@ function ViolationCard({ violation, isExpanded, onToggleExpand, onCopy }: Violat
 
           {isExpanded && (
             <div className="mt-3 pt-3 border-t border-line space-y-2">
-              <div className="flex items-center gap-2 text-xs text-muted">
-                <span className="mono">Raw:</span>
-                <span className="mono truncate flex-1">{violation.rawLine}</span>
+              <div className="flex items-start gap-2 text-xs text-muted">
+                <span className="mono shrink-0">Raw:</span>
+                <span className="mono min-w-0 flex-1 break-all">{violation.rawLine}</span>
                 <button
                   type="button"
                   className="btn btn-ghost btn-icon btn-sm"
@@ -343,11 +352,11 @@ function ViolationCard({ violation, isExpanded, onToggleExpand, onCopy }: Violat
               </div>
 
               {violation.isInline && violation.inlineAdvice && (
-                <div className="flex items-start gap-2 p-2 bg-elevated rounded text-xs">
-                  <AlertIcon className="h-3.5 w-3.5 shrink-0 text-warn" />
-                  <div>
+                <div className="flex items-start gap-2 rounded bg-elevated p-2 text-xs">
+                  <AlertIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn" />
+                  <div className="min-w-0">
                     <span className="font-medium text-warn">Inline violation — do NOT add 'unsafe-inline'</span>
-                    <p className="mt-1 text-muted">{violation.inlineAdvice}</p>
+                    <p className="mt-1 break-words text-muted">{violation.inlineAdvice}</p>
                   </div>
                 </div>
               )}
@@ -373,15 +382,15 @@ interface PatchCardProps {
 
 function PatchCard({ patch, onCopy, copied }: PatchCardProps) {
   return (
-    <div className="card card-hover" role="listitem">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0 flex-1">
-          <span className="mono text-[11px] font-medium badge badge-pass shrink-0">
+    <div className="card card-hover min-w-0" role="listitem">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="mono badge badge-pass shrink-0 text-[11px] font-medium">
             {patch.directive}
           </span>
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="mono text-[11px] truncate max-w-[250px]">{patch.origin}</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mono min-w-0 break-all text-[11px]">{patch.origin}</span>
               {patch.isInline && (
                 <span className="badge badge-warn flex items-center gap-1">
                   <AlertIcon className="h-2.5 w-2.5" />
@@ -389,11 +398,11 @@ function PatchCard({ patch, onCopy, copied }: PatchCardProps) {
                 </span>
               )}
             </div>
-            <p className="text-xs text-muted mt-0.5">{patch.reason}</p>
+            <p className="mt-0.5 break-words text-xs text-muted">{patch.reason}</p>
             {patch.inlineAdvice && (
-              <p className="text-xs text-warn mt-1 flex items-center gap-1">
-                <AlertIcon className="h-3 w-3" />
-                <span>{patch.inlineAdvice}</span>
+              <p className="mt-1 flex items-start gap-1 text-xs text-warn">
+                <AlertIcon className="mt-0.5 h-3 w-3 shrink-0" />
+                <span className="min-w-0 break-words">{patch.inlineAdvice}</span>
               </p>
             )}
           </div>

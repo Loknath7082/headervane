@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppFooter } from './components/AppFooter';
+import { Footer } from './components/Footer';
 import { AppHeader, type AppView } from './components/AppHeader';
 import { ModeToggle, type ReportMode } from './components/ModeToggle';
 import { ReportDevView } from './components/ReportDevView';
@@ -14,6 +14,7 @@ import { HeaderDiff } from './components/HeaderDiff';
 import { MultiRouteScanner } from './components/MultiRouteScanner';
 import { CiApiWorkbench } from './components/CiApiWorkbench';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { WhatYouGet } from './components/WhatYouGet';
 import { useScan } from './hooks/useScan';
 import { useTheme } from './hooks/useTheme';
 import { invalidUrlError, type ScanUiError } from './utils/errors';
@@ -185,7 +186,7 @@ function App() {
 
       <main
         id="main-content"
-        className="mx-auto w-full max-w-6xl flex-1 scroll-mt-20 px-4 sm:px-6"
+        className="mx-auto w-full max-w-7xl flex-1 scroll-mt-20 px-4 sm:px-6"
       >
         {view === 'scanner' ? (
           <ErrorBoundary>
@@ -195,12 +196,15 @@ function App() {
                 onChange={handleChange}
                 onSubmit={handleSubmit}
                 onRescan={handleRescan}
+                onSelectSample={runScan}
                 isLoading={isLoading}
                 hasReport={report !== null}
                 error={error}
               />
 
-              {report === null ? null : isHold ? (
+              {report === null ? (
+                <WhatYouGet />
+              ) : isHold ? (
                 <div className="mt-6">
                   <WafBanner waf={report.waf} />
                 </div>
@@ -243,7 +247,7 @@ function App() {
         )}
       </main>
 
-      <AppFooter />
+      <Footer view={view} onViewChange={setView} onOpenRubric={openRubric} />
 
       <RubricModal open={rubricOpen} onClose={closeRubric} />
     </div>

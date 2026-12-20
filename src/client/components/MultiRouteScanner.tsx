@@ -37,6 +37,7 @@ import {
   CodeIcon,
   ExternalLinkIcon,
 } from './Icons';
+import { HoverFillButton } from './HoverFillButton';
 
 // Type guard for successful scan outcome
 function isScanSuccess(outcome: RouteScanOutcome): outcome is { ok: true; path: string; report: import('../../worker/types').ScanReport } {
@@ -116,6 +117,11 @@ export function MultiRouteScanner() {
     setRoutePaths(valid);
     setRouteErrors(errors);
   }, [routePaths, baseUrl]);
+
+  // Append a blank custom route row (empty paths are ignored by validation)
+  const addCustomRoute = useCallback(() => {
+    setRoutePaths(prev => (prev.length >= 5 ? prev : [...prev, '']));
+  }, []);
 
   // Remove route
   const removeRoute = useCallback((index: number) => {
@@ -266,43 +272,46 @@ export function MultiRouteScanner() {
   }, [baseUrl]);
 
   return (
-    <div className="space-y-6" role="region" aria-label="Multi-Route Scanner">
+    <div className="pb-8" role="region" aria-label="Multi-Route Scanner">
       {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-xl font-semibold">Multi-Route Scanner</h2>
-          <p className="text-sm text-muted mt-1">
-            Scan 2–5 routes on the same domain to detect header drift. Sequential, rate-limit aware.
-          </p>
-        </div>
-        {summary && (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={handleDownloadMarkdown}
-              aria-label="Download Multi-Route Markdown report"
-            >
-              <DownloadIcon className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Export .md</span>
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => setShowAiPrompt(true)}
-              aria-haspopup="dialog"
-              disabled={summary.holdCount > 0 && summary.successfulReports.length === 0}
-            >
-              <CopyIcon className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Copy for AI</span>
-              <span className="sm:hidden">AI Prompt</span>
-            </button>
+      <div className="mx-auto mb-6 max-w-4xl pt-8 sm:pt-10">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">Multi-Route Scanner</h1>
+            <p className="mt-2 text-[15px] text-muted sm:text-base">
+              Scan 2–5 routes on the same domain to detect header drift. Sequential, rate-limit aware.
+            </p>
           </div>
-        )}
+          {summary && (
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm h-10"
+                onClick={handleDownloadMarkdown}
+                aria-label="Download Multi-Route Markdown report"
+              >
+                <DownloadIcon className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Export .md</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm h-10"
+                onClick={() => setShowAiPrompt(true)}
+                aria-haspopup="dialog"
+                disabled={summary.holdCount > 0 && summary.successfulReports.length === 0}
+              >
+                <CopyIcon className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Copy for AI</span>
+                <span className="sm:hidden">AI Prompt</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
+      <div className="mx-auto max-w-4xl space-y-6">
       {/* Base URL + Routes Form */}
-      <section className="card space-y-4" aria-labelledby="multi-route-form-heading">
+      <section className="card-3d mx-auto max-w-4xl space-y-5 rounded-2xl p-6 sm:p-7" aria-labelledby="multi-route-form-heading">
         <h3 id="multi-route-form-heading" className="eyebrow">Scan Configuration</h3>
 
         {/* Base URL */}
@@ -346,38 +355,21 @@ export function MultiRouteScanner() {
         </div>
 
         {/* Route Paths */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-sm font-medium">
-              <RouteIcon className="h-3.5 w-3.5 text-muted" />
-              Route Paths ({routePaths.length}/5)
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {QUICK_ADD_ROUTES.map(q => (
-                <button
-                  key={q}
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => quickAddRoute(q)}
-                  disabled={isScanning || routePaths.length >= 5 || routePaths.includes(q)}
-                  aria-label={`Add ${q} route`}
-                >
-                  <PlusIcon className="h-3 w-3" />
-                  {q}
-                </button>
-              ))}
-            </div>
+        <div className="space-y-3">
+          <div className="flex items-center gap-1.5 text-sm font-medium">
+            <RouteIcon className="h-3.5 w-3.5 text-muted" />
+            Route Paths ({routePaths.length}/5)
           </div>
 
           <div className="space-y-2" role="list" aria-label="Route paths">
             {routePaths.map((path, idx) => (
               <div key={idx} className="flex items-center gap-2" role="listitem">
                 <label htmlFor={`route-${idx}`} className="sr-only">Route {idx + 1}</label>
-                <span className="text-muted mono text-sm shrink-0 w-8 text-right">{idx + 1}.</span>
+                <span className="text-muted mono text-sm shrink-0 w-6 text-right">{idx + 1}.</span>
                 <input
                   id={`route-${idx}`}
                   type="text"
-                  className="input flex-1 min-w-0"
+                  className="input h-11 flex-1 min-w-0"
                   value={path}
                   onChange={e => updateRoutePath(idx, e.target.value)}
                   placeholder="/path"
@@ -387,20 +379,52 @@ export function MultiRouteScanner() {
                 {routePaths.length > 2 && (
                   <button
                     type="button"
-                    className="btn btn-ghost btn-icon btn-sm text-critical hover:text-critical"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-hairline bg-subtle text-muted transition hover:border-cobalt hover:text-cobalt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt disabled:cursor-not-allowed disabled:opacity-50"
                     onClick={() => removeRoute(idx)}
                     disabled={isScanning || routePaths.length <= 2}
                     aria-label={`Remove route ${path}`}
                   >
-                    <MinusIcon className="h-3.5 w-3.5" />
+                    <MinusIcon className="h-4 w-4" />
                   </button>
                 )}
               </div>
             ))}
           </div>
 
+          {/* Quick-add suggestion pills */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs text-muted">Quick add:</span>
+            {QUICK_ADD_ROUTES.map(q => {
+              const alreadyAdded = routePaths.includes(q);
+              return (
+                <button
+                  key={q}
+                  type="button"
+                  className="inline-flex items-center gap-1 rounded-full border border-hairline bg-subtle px-3 py-1 font-mono text-xs font-medium transition hover:border-cobalt hover:text-cobalt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50"
+                  onClick={() => quickAddRoute(q)}
+                  disabled={isScanning || routePaths.length >= 5 || alreadyAdded}
+                  aria-label={`Add ${q} route`}
+                >
+                  <PlusIcon className="h-3 w-3 shrink-0" />
+                  {q}
+                </button>
+              );
+            })}
+          </div>
+
+          {routePaths.length < 5 && (
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-hairline bg-transparent px-3 py-2 text-xs font-medium text-muted transition hover:border-cobalt hover:text-cobalt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={addCustomRoute}
+              disabled={isScanning}
+            >
+              + Add custom route
+            </button>
+          )}
+
           {routeErrors.length > 0 && (
-            <div className="card-elevated border-critical/30 p-3" role="alert">
+            <div className="rounded-xl border border-critical/30 bg-critical/5 p-3" role="alert">
               <div className="flex items-start gap-2">
                 <AlertIcon className="h-4 w-4 text-critical shrink-0 mt-0.5" />
                 <div className="min-w-0">
@@ -416,30 +440,31 @@ export function MultiRouteScanner() {
           )}
 
           {/* Scan CTA */}
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between pt-2">
-            <button
-              type="button"
-              className="btn btn-primary flex-1 sm:flex-none"
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-between">
+            <HoverFillButton
+              variant="solid"
+              withArrow={!isScanning}
+              className="h-11 w-full sm:w-auto"
               onClick={handleScan}
               disabled={isScanning || !checkRoutesValid()}
               aria-busy={isScanning}
             >
               {isScanning ? (
                 <>
-                  <PauseIcon className="h-4 w-4" />
+                  <PauseIcon className="h-4 w-4" aria-hidden="true" />
                   Scanning {currentScanIndex + 1} of {routePaths.length}…
                 </>
               ) : (
                 <>
-                  <PlayIcon className="h-4 w-4" />
+                  <PlayIcon className="h-4 w-4" aria-hidden="true" />
                   Scan Routes
                 </>
               )}
-            </button>
+            </HoverFillButton>
             {isScanning && (
               <button
                 type="button"
-                className="btn btn-secondary flex-1 sm:flex-none"
+                className="btn btn-secondary h-11 w-full sm:w-auto"
                 onClick={handleCancel}
               >
                 <XIcon className="h-4 w-4" />
@@ -449,7 +474,7 @@ export function MultiRouteScanner() {
             {!isScanning && summary && (
               <button
                 type="button"
-                className="btn btn-secondary flex-1 sm:flex-none"
+                className="btn btn-secondary h-11 w-full sm:w-auto"
                 onClick={handleRescan}
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
@@ -739,6 +764,7 @@ export function MultiRouteScanner() {
           </details>
         </>
       )}
+      </div>
 
       {/* AI Prompt Modal */}
       {showAiPrompt && summary && (

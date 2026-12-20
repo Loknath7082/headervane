@@ -19,6 +19,7 @@ import {
   ShieldIcon,
 } from './Icons';
 import { TerminalIcon as TerminalIconAlias } from './Icons';
+import { HoverFillButton } from './HoverFillButton';
 import {
   generateAllSnippets,
   type CiGeneratorOptions,
@@ -149,24 +150,35 @@ export function CiApiWorkbench() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* ===== Interactive Config Bar ===== */}
-      <section className="card space-y-4" aria-labelledby="config-heading">
+    <div className="max-w-5xl mx-auto space-y-8">
+      {/* ===== Page Header ===== */}
+      <header className="pt-8 sm:pt-10 mb-6">
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em]">
+          CI / API Integration
+        </h1>
+        <p className="text-[15px] sm:text-base text-muted mt-1.5">
+          Automate security header checks in GitHub Actions or call the free
+          zero-auth JSON API directly.
+        </p>
+      </header>
+
+      {/* ===== Interactive Config Card ===== */}
+      <section className="card-3d rounded-2xl p-6 space-y-5" aria-labelledby="config-heading">
         <h2 id="config-heading" className="text-lg font-semibold flex items-center gap-2">
           <ShieldIcon className="h-5 w-5 text-accent" />
           Configuration
         </h2>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           {/* Target URL */}
-          <div className="sm:col-span-2 lg:col-span-2">
+          <div>
             <label htmlFor="ci-target-url" className="block text-sm font-medium text-muted mb-1.5">
               Target URL
             </label>
             <input
               id="ci-target-url"
               type="url"
-              className={`input ${urlError ? 'aria-invalid="true"' : ''}`}
+              className={`input h-11 ${urlError ? 'aria-invalid="true"' : ''}`}
               value={targetUrl}
               onChange={(e) => setTargetUrl(e.target.value)}
               placeholder="https://example.com"
@@ -190,7 +202,7 @@ export function CiApiWorkbench() {
             </label>
             <select
               id="ci-min-score"
-              className="input"
+              className="input h-11"
               value={minScore.score}
               onChange={(e) => {
                 const score = Number(e.target.value);
@@ -207,8 +219,8 @@ export function CiApiWorkbench() {
           </div>
 
           {/* Fail on WAF Hold */}
-          <div className="flex items-end">
-            <label className="flex items-center gap-2 cursor-pointer w-full">
+          <div className="mt-4 pt-3.5 border-t border-hairline flex flex-wrap items-center justify-between gap-3">
+            <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 className="input h-4 w-4 accent-accent border-line rounded"
@@ -218,15 +230,13 @@ export function CiApiWorkbench() {
               />
               <span className="text-sm font-medium">Fail CI on WAF <code className="mono">HOLD</code></span>
             </label>
-            <div className="ml-2 flex-1" role="tooltip">
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm h-8 px-2 text-muted hover:text-ink"
-                aria-label="Prevents transient bot challenges from breaking deploys"
-              >
-                <AlertIcon className="h-3.5 w-3.5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm h-8 px-2 text-muted hover:text-ink"
+              aria-label="Prevents transient bot challenges from breaking deploys"
+            >
+              <AlertIcon className="h-3.5 w-3.5" />
+            </button>
           </div>
 
           {/* API Base URL (hidden, auto-detected) */}
@@ -239,18 +249,22 @@ export function CiApiWorkbench() {
         </div>
       </section>
 
-      {/* ===== Snippet Panels ===== */}
-      <section className="card space-y-4" aria-labelledby="snippets-heading">
+      {/* ===== Generated Snippets ===== */}
+      <section className="card-3d rounded-2xl p-6 space-y-5" aria-labelledby="snippets-heading">
         <div className="flex items-center justify-between">
           <h2 id="snippets-heading" className="text-lg font-semibold flex items-center gap-2">
             <CodeIcon className="h-5 w-5 text-accent" />
             Generated Snippets
           </h2>
-          <div className="segmented" role="tablist" aria-label="Snippet format">
+          <div className="rounded-full border border-hairline bg-subtle p-1" role="tablist" aria-label="Snippet format">
             <button
               role="tab"
               aria-selected={activeTab === 'github-actions'}
-              className={`segment ${activeTab === 'github-actions' ? '[aria-pressed="true"]' : ''}`}
+              className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
+                activeTab === 'github-actions'
+                  ? 'bg-ink text-canvas'
+                  : 'text-muted hover:text-ink'
+              }`}
               onClick={() => setActiveTab('github-actions')}
             >
               <TerminalIcon className="h-3.5 w-3.5" />
@@ -259,7 +273,11 @@ export function CiApiWorkbench() {
             <button
               role="tab"
               aria-selected={activeTab === 'curl'}
-              className={`segment ${activeTab === 'curl' ? '[aria-pressed="true"]' : ''}`}
+              className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
+                activeTab === 'curl'
+                  ? 'bg-ink text-canvas'
+                  : 'text-muted hover:text-ink'
+              }`}
               onClick={() => setActiveTab('curl')}
             >
               <TerminalIconAlias className="h-3.5 w-3.5" />
@@ -268,7 +286,11 @@ export function CiApiWorkbench() {
             <button
               role="tab"
               aria-selected={activeTab === 'fetch'}
-              className={`segment ${activeTab === 'fetch' ? '[aria-pressed="true"]' : ''}`}
+              className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
+                activeTab === 'fetch'
+                  ? 'bg-ink text-canvas'
+                  : 'text-muted hover:text-ink'
+              }`}
               onClick={() => setActiveTab('fetch')}
             >
               <CodeIcon className="h-3.5 w-3.5" />
@@ -309,7 +331,7 @@ export function CiApiWorkbench() {
               </div>
             </div>
 
-            <pre className="code-block mono" role="code">{currentSnippet.content.trim()}</pre>
+            <pre className="bg-[#0B0F17] text-slate-100 border border-white/15 rounded-xl font-mono text-[13px] p-3 max-h-[380px] overflow-y-auto" role="code" data-testid="snippet-code-block">{currentSnippet.content.trim()}</pre>
 
             {/* GitHub Actions specific hint */}
             {activeTab === 'github-actions' && (
@@ -341,7 +363,7 @@ export function CiApiWorkbench() {
       </section>
 
       {/* ===== Free JSON API Reference & Live Playground ===== */}
-      <section className="card space-y-5" aria-labelledby="api-heading">
+      <section className="card-3d rounded-2xl p-6 space-y-6" aria-labelledby="api-heading">
         <h2 id="api-heading" className="text-lg font-semibold flex items-center gap-2">
           <ServerIcon className="h-5 w-5 text-accent" />
           Free JSON API Reference &amp; Live Playground
@@ -362,9 +384,9 @@ export function CiApiWorkbench() {
                 <p className="text-sm text-muted">Scan a target URL and return the full HeaderVane report.</p>
                 <div className="space-y-1 text-sm">
                   <p className="font-medium">Request Body:</p>
-                  <pre className="code-block mono text-xs"><code>{JSON.stringify({ url: 'https://example.com' }, null, 2)}</code></pre>
+                  <pre className="bg-[#0B0F17] text-slate-100 border border-white/15 rounded-xl font-mono text-[13px] p-3 text-xs"><code>{JSON.stringify({ url: 'https://example.com' }, null, 2)}</code></pre>
                   <p className="font-medium">Response (200):</p>
-                  <pre className="code-block mono text-xs"><code>{JSON.stringify({
+                  <pre className="bg-[#0B0F17] text-slate-100 border border-white/15 rounded-xl font-mono text-[13px] p-3 text-xs"><code>{JSON.stringify({
                     ok: true,
                     report: {
                       grade: 'A',
@@ -387,7 +409,7 @@ export function CiApiWorkbench() {
                 <p className="text-sm text-muted">Same scan via query parameter (for curl/scripts without JSON body).</p>
                 <div className="space-y-1 text-sm">
                   <p className="font-medium">Example:</p>
-                  <pre className="code-block mono text-xs"><code>curl "https://headervane.example.com/api/scan?url=https%3A%2F%2Fexample.com"</code></pre>
+                  <pre className="bg-[#0B0F17] text-slate-100 border border-white/15 rounded-xl font-mono text-[13px] p-3 text-xs"><code>curl "https://headervane.loklabs.workers.dev/api/scan?url=https%3A%2F%2Fexample.com"</code></pre>
                 </div>
               </div>
             </div>
@@ -469,9 +491,8 @@ export function CiApiWorkbench() {
             <div className="card-elevated p-4 space-y-4">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-sm text-muted">Test the API against your configured Target URL:</span>
-                <button
-                  type="button"
-                  className="btn btn-primary flex items-center gap-1.5"
+                <HoverFillButton
+                  variant="solid"
                   onClick={handleRunPlayground}
                   disabled={playgroundResult.status === 'loading' || urlError !== null}
                   aria-busy={playgroundResult.status === 'loading'}
@@ -487,7 +508,7 @@ export function CiApiWorkbench() {
                       Run Live Test Call
                     </>
                   )}
-                </button>
+                </HoverFillButton>
               </div>
 
               {playgroundResult.status === 'success' && playgroundResult.data && (
@@ -513,7 +534,7 @@ export function CiApiWorkbench() {
                       View full JSON response
                       <span className="group-open:rotate-90 transition-transform">▸</span>
                     </summary>
-                    <pre className="code-block mono text-xs mt-2 overflow-x-auto">
+                    <pre className="bg-[#0B0F17] text-slate-100 border border-white/15 rounded-xl font-mono text-[13px] p-3 text-xs mt-2 overflow-x-auto">
                       <code>{formatJson(playgroundResult.data)}</code>
                     </pre>
                   </details>

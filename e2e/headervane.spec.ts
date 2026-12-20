@@ -52,6 +52,21 @@ async function getConsoleErrors(page) {
   return errors;
 }
 
+/**
+ * Resolve a nav tab. Below `lg` the tabs live inside the collapsible mobile
+ * panel, so the hamburger is opened first; at `lg+` the desktop tab is used.
+ */
+async function tabButton(page, testId: string) {
+  const toggle = page.locator('[data-testid="nav-toggle"]');
+  if (await toggle.isVisible().catch(() => false)) {
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
+      await toggle.click();
+    }
+    return page.locator(`[data-testid="mobile-${testId}"]`).first();
+  }
+  return page.locator(`[data-testid="${testId}"]`).first();
+}
+
 test.describe.configure({ retries: 1 });
 
 for (const viewport of VIEWPORTS) {
@@ -64,18 +79,18 @@ for (const viewport of VIEWPORTS) {
         await page.goto('/');
         await page.waitForLoadState('networkidle');
 
-        // Wait for app to be ready (no loading spinners)
-        await page.waitForSelector('[data-testid="scanner-tab"]', { state: 'visible' });
+        // Wait for app to be ready (header brand is visible at every viewport)
+        await page.waitForSelector('[data-testid="brand-home"]', { state: 'visible' });
       });
 
       test('all 5 tabs render with 0 uncaught page errors and 0 console errors', async ({ page }) => {
         await getConsoleErrors(page); // Initialize error listeners
 
         for (const tab of TABS) {
-          // Click tab
-          const tabButton = page.locator(`[data-testid="${tab.testId}"]`).first();
-          await expect(tabButton).toBeVisible();
-          await tabButton.click();
+          // Click tab (opens the mobile panel first when collapsed)
+          const tabBtn = await tabButton(page, tab.testId);
+          await expect(tabBtn).toBeVisible();
+          await tabBtn.click();
 
           // Wait for content to load
           await page.waitForLoadState('networkidle');
@@ -89,8 +104,8 @@ for (const viewport of VIEWPORTS) {
 
       test('zero horizontal overflow on every tab', async ({ page }) => {
         for (const tab of TABS) {
-          const tabButton = page.locator(`[data-testid="${tab.testId}"]`).first();
-          await tabButton.click();
+          const tabBtn = await tabButton(page, tab.testId);
+          await tabBtn.click();
           await page.waitForLoadState('networkidle');
           await page.waitForTimeout(100);
 
@@ -103,8 +118,8 @@ for (const viewport of VIEWPORTS) {
           if (tab.id === 'scanner') continue; // scanner is default, no ?tab=
 
           // Click tab
-          const tabButton = page.locator(`[data-testid="${tab.testId}"]`).first();
-          await tabButton.click();
+          const tabBtn = await tabButton(page, tab.testId);
+          await tabBtn.click();
           await page.waitForLoadState('networkidle');
           await page.waitForTimeout(100);
 
@@ -118,7 +133,8 @@ for (const viewport of VIEWPORTS) {
 
           // Verify we're still on the same tab
           await expect(page).toHaveURL(new RegExp(`tab=${tab.id}`));
-          const activeTab = page.locator(`[data-testid="${tab.testId}"][aria-pressed="true"]`).first();
+          const activeTab = await tabButton(page, tab.testId);
+          await expect(activeTab).toHaveAttribute('aria-pressed', 'true');
           await expect(activeTab).toBeVisible();
         }
       });
@@ -129,7 +145,8 @@ for (const viewport of VIEWPORTS) {
         await page.waitForTimeout(5000); // Wait for scan to complete (may be slow, rate limited)
 
         // Should be on scanner tab
-        const scannerTab = page.locator('[data-testid="scanner-tab"][aria-pressed="true"]').first();
+        const scannerTab = await tabButton(page, 'scanner-tab');
+        await expect(scannerTab).toHaveAttribute('aria-pressed', 'true');
         await expect(scannerTab).toBeVisible({ timeout: 10000 });
 
         // Should have scan results - check for score card, grade badge, or rate limit message
@@ -229,8 +246,8 @@ for (const viewport of VIEWPORTS) {
           await ghTab.click();
         }
 
-        // Get the YAML content from the code block
-        const yamlContent = await page.locator('.code-block').first().textContent();
+        // Get the YAML content from the snippet code block
+        const yamlContent = await page.locator('[data-testid="snippet-code-block"]').first().textContent();
 
         // Verify no \b artifacts
         expect(yamlContent).not.toContain('\\b');

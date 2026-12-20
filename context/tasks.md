@@ -7,10 +7,10 @@
 | Field | Value |
 |-------|-------|
 | **Version** | `v1.2.2 — Senior Audit & E2E Suite Complete` |
-| **Last Updated** | `2026-12-15` |
+| **Last Updated** | `2026-12-20` |
 | **Local Path** | `D:\Development\headervane` |
 | **Live URL** | `https://headervane.loklabs.workers.dev` |
-| **Current Active Milestone** | `v1.2.2 Senior Audit + URL Tab Persistence + Playwright Multi-Viewport E2E Suite — 450 E2E tests passing across 6 viewport/theme combinations, all 6 verification gates pass, 100/100 A+ security headers preserved.` |
+| **Current Active Milestone** | `v1.2.2 UI Redesign Milestone 4 (Final) — CI / API Tab Fixes, Cobalt Favicon Update, Final Brand-Color Sweep, Full Verification; 450 E2E tests passing across 6 viewport/theme combinations, all 6 verification gates pass, 100/100 A+ security headers preserved.` |
 
 ---
 
@@ -23,6 +23,8 @@
 - `[x] M4: /api/scan Endpoint + HeaderVane Self-Hardening A+ Headers + Integration Tests (Done: 2026-12-14)`
 - `[x] M5: Frontend UI (Obsidian & Neon Rose, Light/Dark, Dual-Mode Dev/Recon, Stack Fixes, Copy for AI, VAPT/JSON Export, Deep-Link) (Done: 2026-12-14)`
 - `[x] M6: Full 6-Point Production Verification Gate + Cloudflare Deploy + Live Dogfooding A+ Check (Done: 2026-12-14)`
+- `[x] UI Redesign M3: Multi-Route Scanner, Header Diff & CSP Studio tabs — layout clutter, title overflow/truncation, sticky alignment fixed; Neon Rose accents removed (Done: 2026-12-20)`
+- `[x] UI Redesign M4: CI / API Tab Fixes — page header added, config card grid + WAF checkbox row fixed, segmented pill snippet tabs with Ink active state, snippet code block max-height, live API endpoint updated to headervane.loklabs.workers.dev, HoverFillButton for Run Live Test Call; Cobalt favicon H> mark; final brand-color sweep (rose→Cobalt/Ink in MultiRouteScanner + WhatYouGet); 450 E2E tests passing across 6 viewport/theme combos, all 6 verification gates pass (Done: 2026-12-20)`
 
 > **Rule:** Only mark `[x]` AFTER all 6 verification gates pass for that milestone.
 
@@ -80,6 +82,7 @@
 | `v1.0.0` | 2026-12-14 | v1.0 Launch | Initial public release: SSRF-safe fetcher, 100-pt rubric, dual-mode UI, 6 stack-specific fix generators, Copy for AI Agent, VAPT/JSON exports, deep links, self-hosted fonts, A+ self-hardening headers on API + Static Assets via `public/_headers`, WCAG AA accent-solid token, version alignment across package.json/health/footer |
 | `v1.2.0` | 2026-12-15 | v1.2 Batch | Side-by-Side Header Diff (Drift Comparator), Interactive Safe CSP Builder, Client-Side CSP Violation Patcher, Multi-Route Scanner (3–5 paths), CI/API Workbench (curl/GitHub Actions/Node snippets + Free JSON API Reference & Live Playground) — all 100% client-side, zero infrastructure cost |
 | `v1.2.1` | 2026-12-15 | SEO/GEO Polish | robots.txt, sitemap.xml, llms.txt, favicon.svg, og-image.png (1200×630 PNG), full index.html SEO/OpenGraph/Twitter/JSON-LD/schema.org WebApplication + semantic noscript fallback for non-JS crawlers. All 5 verification gates pass. 100/100 A+ security headers preserved. |
+| `v1.2.2` | 2026-12-20 | UI Redesign M3 | Multi-Route Scanner, Header Diff, CSP Studio tabs redesigned: fixed layout clutter, title overflow/truncation, sticky alignment; removed Neon Rose accents; added `--color-hairline` token, neutral `.hover-fill:disabled` styles, `bg-cobalt text-white dark:bg-accent-solid` B badge with `aria-label="Swap Target A and Target B"` + `sr-only` swap button. All 6 verification gates pass (`tsc`, `lint`, `vitest` 414 tests, `vite build` + wrangler dry-run, Playwright 450 tests across 6 viewport/theme combos). 100/100 A+ security headers preserved. |
 | `v2.0.0` | TBD | v2.0+ Paid Track | Paid features |
 | `v0.9.0` | 2026-12-14 | M5 Frontend Complete | 6 Stack-Specific Fix Generators (Cloudflare, Next.js, Vercel, Nginx, Apache, Caddy) with Report-Only CSP default & staged HSTS selector; "Copy for AI / Agent" structured prompt builder; 1-click VAPT Markdown & JSON exports; shareable deep-link copy; all integrated in Dev/Fix view with safe rollout controls |
 | `v0.5.0-alpha` | 2026-12-14 | M5 Part A | Core UI complete: Obsidian & Neon Rose tokens, self-hosted Inter/JetBrains Mono (zero third-party requests), scan hero + accessible URL form, live `/api/scan` wiring, score summary with HOLD WAF banner, dual-mode Dev/Fix + Security/Recon report views, transparent rubric modal, theme persistence, responsible-use/zero-log footer, `/?url=` deep links |
@@ -415,3 +418,82 @@
   5. Added `preview` script for local production server.
   6. All 450 tests pass.
 - **Prevention Rule:** E2E suite must run on every PR. Test matrix must include 360px mobile, 768px tablet, 1280px desktop in both dark/light modes. Any horizontal overflow, console error, or persistence failure blocks merge.
+
+### [2026-12-20] UI Redesign M1: Human-locked `context/design.md` still specifies Obsidian + Neon Rose, implementation follows directed Option 2 (Monochrome Ink + Cobalt)
+- **Issue:** `context/design.md` is human-locked (read-only) and still documents the v1.0 Obsidian `#060709` + Neon Rose `#FF1E7A` tokens, while the requested UI Redesign Milestone 1 specifies Option 2 (Monochrome Ink + Cobalt `#2563EB` light / `#3B82F6` dark, canvas `#F8F9FA` / `#090C11`). The two documents cannot both be satisfied.
+- **Root Cause:** Design tokens were migrated in `src/client/index.css` and `index.html` (`theme-color` → `#090C11`) without editing the locked design doc, treating the user's explicit Milestone 1 instruction as authoritative.
+- **Fix:** Implemented Option 2 tokens, `.card-3d` / `.hover-fill` primitives, `BrandMark`, single-row `h-[68px]` header with mobile hamburger, and shared link-only `Footer` + `LegalModal`. `context/design.md` left untouched; `public/favicon.svg` and `public/og-image.png` also still use Neon Rose and were left out of M1 scope.
+- **Prevention Rule:** When an explicit task instruction conflicts with a human-locked context file, do not edit the locked file — implement the instruction, surface the conflict in the handoff, and record the divergence in this log.
+
+### [2026-12-20] UI Redesign M1: White text on dark Cobalt `#3B82F6` fails WCAG AA (3.68:1) — derived `--hv-accent-solid`
+- **Issue:** The new dark accent `#3B82F6` is correct for text/borders/focus on `#090C11`, but white text placed on `#3B82F6` measures only **3.68:1** (below 4.5:1). It cannot back `.btn-primary`, active `.segment`, `.skip-link`, `::selection`, or the `HoverFillButton` sweep.
+- **Root Cause:** One accent hex cannot serve both as foreground color on a dark canvas and as a solid background behind white text.
+- **Fix:** Added `--hv-accent-solid: #2563EB` in both themes (same hue, **5.17:1** with white) used only behind white text; `--hv-accent` stays `#2563EB` (light) / `#3B82F6` (dark) for text, rings, borders, and focus. Full sweep checked in the live preview (`HoverFillButton` computes white text on fill).
+- **Prevention Rule:** Whenever an accent token is used as a background behind white text, verify the contrast ratio per theme and split out a `-solid` derivative instead of changing the foreground accent.
+
+### [2026-12-20] UI Redesign M1: Tailwind v4 `dark:` variant keys off `prefers-color-scheme`, not `data-theme`
+- **Issue:** HeaderVane toggles themes by setting `data-theme` on `<html>`, so Tailwind v4's built-in `dark:` variant (which defaults to `prefers-color-scheme: dark`) would not follow the app toggle.
+- **Root Cause:** Tailwind v4 default dark variant selector mismatch with the app's attribute-based theme switch.
+- **Fix:** Added `@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));` in `src/client/index.css` and confirmed the compiled CSS emits the `[data-theme=dark]`-scoped rule. Theme switching (dark default + toggle to light) verified in the browser.
+- **Prevention Rule:** When a Tailwind v4 app switches themes with an attribute or class instead of OS media queries, declare a matching `@custom-variant dark` immediately after `@import "tailwindcss"`.
+
+### [2026-12-20] UI Redesign M1: Mobile nav collapsed behind hamburger — E2E tab selectors needed distinct testids
+- **Issue:** Below `lg` the five tabs now live inside a collapsible mobile panel, so the old always-visible `[data-testid="scanner-tab"]` desktop buttons are `display:none` at 360px/768px and E2E tab clicks would time out. Duplicating the same `data-testid` in both navs would make Playwright locators ambiguous.
+- **Root Cause:** Header redesign moved mobile navigation into an `aria-expanded` hamburger panel while keeping the desktop tabs.
+- **Fix:** Desktop tabs keep `scanner-tab` … `ci-api-tab`; mobile panel buttons use `mobile-scanner-tab` … `mobile-ci-api-tab`, hamburger is `nav-toggle` (`aria-controls="mobile-nav"`, closes on Escape/outside pointerdown/view change/`lg` breakpoint), brand link is `brand-home`. Updated `e2e/headervane.spec.ts` with a `tabButton(page, testId)` helper that opens the hamburger when `nav-toggle` is visible and asserts `aria-pressed="true"` + visibility after reload. All 450 Playwright tests pass.
+- **Prevention Rule:** Never duplicate `data-testid` values across responsive variants; give the collapsed variant its own prefix and centralize responsive selection in one helper.
+
+### [2026-12-20] UI Redesign M1: Tailwind preflight removed UA `margin: auto` — `<dialog class="modal">` rendered top-left
+- **Issue:** Both the new legal modal and the existing rubric modal opened anchored at the top-left corner of the viewport instead of centered. Native `<dialog>` is centered in the top layer by the UA `margin: auto`, but Tailwind's preflight `* { margin: 0 }` overrides it.
+- **Root Cause:** Author-origin preflight reset beats the UA stylesheet for `dialog` margins; `.modal` in `index.css` never restored `margin: auto`.
+- **Fix:** Added `margin: auto;` to `.modal` in `src/client/index.css`. Verified legal modal (desktop + 360px mobile) and rubric modal are centered and scroll internally within `86vh`; Escape and backdrop close both.
+- **Prevention Rule:** Custom `<dialog>` styles in Tailwind apps must explicitly restore `margin: auto` (or set positioning) or every modal silently snaps to the viewport corner.
+
+### [2026-12-20] UI Redesign M1: Cloudflare Vite preview caches `dist/` at startup — stale/404 assets after rebuilding
+- **Issue:** After running `vite build` while `npm run preview` was running in the background, the preview server returned `index.html` for the new hashed JS/CSS asset requests (HTML fallback with `Sec-Fetch-Mode: navigate` log lines), so the page never mounted and Playwright timed out waiting for `[data-testid="rubric-button"]`.
+- **Root Cause:** The Cloudflare Vite plugin preview session caches the build output directory when it starts; rebuilding replaces hashed filenames but the running preview keeps serving the old snapshot.
+- **Fix:** Stop the preview process (port 8787) and restart `npm run preview` after every `npm run build`; then re-verified tokens, nav, footer, modals, and mobile behavior, followed by the full 450-test Playwright suite.
+- **Prevention Rule:** Treat `npm run build` and `npm run preview` as a paired restart — never test against a preview process that started before the latest build.
+
+### [2026-12-20] UI Redesign M2: `flex-1` on command-bar input collapsed height in mobile column layout
+- **Issue:** At 360px the URL input computed height was **19px** instead of the intended 48px. The unified command bar switches to `flex-col` below `sm`, where `flex-1` (`flex: 1 1 0%`) sets a 0% vertical flex-basis and lets the input shrink to its content height.
+- **Root Cause:** A horizontal flex-growth utility (`flex-1`) was applied unconditionally inside a container that flips between `flex-col` and `sm:flex-row`.
+- **Fix:** Input now uses `h-12 w-full min-w-0 shrink-0 ... sm:flex-1` so mobile keeps an explicit 48px height and desktop retains flexible width. Re-verified computed styles and layout at 360/768/1280px in both dark and light themes: input and CTA are 48px high, zero horizontal overflow, proof cards stack at 360/768 and render 3 columns at 1280, chip click fills the input and hits `/api/scan`. All 6 verification gates pass (`npx tsc --noEmit`, `npm run lint`, `npm test` 414 tests, `npm run build` incl. Wrangler dry-run, `npx playwright test` 450 tests).
+- **Prevention Rule:** In responsive flex containers that switch between `flex-col` and `sm:flex-row`, scope `flex-1`/`basis-0` growth to the row breakpoint (`sm:flex-1`) and pin the cross-axis size (`h-12`, `shrink-0`) for the stacked mobile layout.
+
+### [2026-12-20] UI Redesign M3: Human-locked `context/design.md` still documents Neon Rose; M3 implements Monochrome Ink + Cobalt
+- **Issue:** `context/design.md` is human-locked (read-only) and still documents v1.0 Obsidian `#060709` + Neon Rose `#FF1E7A`, while M3 UI Redesign instructions explicitly direct Monochrome Ink (`#090C11`/`#F8F9FA`) + Cobalt (`#2563EB`/`#3B82F6`) with no pink accents. The locked doc and the M3 task cannot both be satisfied.
+- **Root Cause:** Design tokens were migrated in `src/client/index.css` and `index.html` (`theme-color` → `#090C11`) without editing the locked design doc; the user's explicit M3 instructions are authoritative over the locked doc.
+- **Fix:** Implemented M3 per explicit instructions: Ink/Cobalt palette, `--color-hairline: var(--hv-line)`, no Neon Rose/pink anywhere in M3 components. `context/design.md` left untouched per human-lock rule; divergence recorded here.
+- **Prevention Rule:** When an explicit task instruction conflicts with a human-locked context file, do not edit the locked file — implement the instruction, surface the conflict in the handoff, and record the divergence in this log.
+
+### [2026-12-20] UI Redesign M3: Missing hairline border token for subtle dividers
+- **Issue:** M3 components required a subtle hairline border (`border-hairline`) for quick-add pills and dividers, but no such token existed in `@theme inline`.
+- **Root Cause:** Tailwind v4 theme only defined `--color-line` for standard dividers; nothing finer for subtle pill borders.
+- **Fix:** Added `--color-hairline: var(--hv-line)` to `@theme inline` in `src/client/index.css`; applied `border border-hairline` to Multi-Route quick-add pills.
+- **Prevention Rule:** Add new border tokens to `@theme inline` alongside the rest of the theme; never invent ad-hoc hexes inline in components.
+
+### [2026-12-20] UI Redesign M3: Disabled HoverFillButton looked identical to enabled state
+- **Issue:** `HoverFillButton` had `disabled:opacity-55` removed earlier, but no neutral disabled styling replaced it, so disabled buttons were visually indistinguishable from enabled ones in both light and dark themes.
+- **Root Cause:** The `opacity-55` utility was removed without a replacement disabled style, leaving the default Tailwind disabled appearance.
+- **Fix:** Added neutral `.hover-fill:disabled`, `:disabled::before`, and `:disabled:hover, :disabled:focus-visible` rules in `src/client/index.css` (muted border/text, no fill sweep on disabled). Removed `disabled:opacity-55` from `HoverFillButton.tsx` so CSS owns disabled styling consistently.
+- **Prevention Rule:** Whenever a component's disabled visual state changes, define it in shared CSS (not per-component utilities) and verify legibility in both dark and light themes.
+
+### [2026-12-20] UI Redesign M3: Header Diff B badge low contrast in dark mode
+- **Issue:** Header Diff Compare/Staging badge used `bg-cobalt text-white` which measured low contrast on the dark canvas `#090C11`.
+- **Root Cause:** A single accent background couldn't satisfy contrast on both light and dark canvas surfaces behind white badge text.
+- **Fix:** B badge now uses `bg-cobalt text-white dark:bg-accent-solid` (dark override uses `--hv-accent-solid` derived for 5.17:1 with white). Verified contrast in both themes.
+- **Prevention Rule:** Badges used as solid backgrounds behind white text need a per-theme `-solid` derivative; verify contrast in both dark and light before merging.
+
+### [2026-12-20] UI Redesign M4: E2E `.code-block` selector broke after snippet code block class change
+- **Issue:** The CI/API E2E test located the YAML snippet via `page.locator('.code-block').first()`, but the M4 redesign replaced `.code-block` with inline dark-terminal classes on the snippet `<pre>`, so the selector no longer matched.
+- **Root Cause:** The snippet code block was restyled from shared `.code-block mono` to inline `bg-[#0B0F17] text-slate-100 border border-white/15 ...` classes, removing the `.code-block` hook the E2E test depended on.
+- **Fix:** Added `data-testid="snippet-code-block"` to the snippet `<pre>` element and updated `e2e/headervane.spec.ts` to use `[data-testid="snippet-code-block"]` instead of `.code-block`.
+- **Prevention Rule:** When restyling a component that E2E tests locate by CSS class, add a stable `data-testid` and update the test selector in the same change.
+
+### [2026-12-20] UI Redesign M3: `context/tasks.md` is the only editable context file
+- **Issue:** `context/tasks.md` must be updated (snapshot/version/milestone notes + append-only Mistakes Log) only after all 6 verification gates pass; never edit human-locked files (`AGENTS.md`, `context/spec.md`, `context/design.md`, `context/architecture.md`).
+- **Root Cause:** The agent constitution strictly gates which files the agent may modify.
+- **Fix:** All 6 gates verified green before editing `context/tasks.md`: `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors), `npm test` (414 passed, 12 files), `npm run build` (Vite + wrangler dry-run clean), `npx playwright test` (450 passed across 6 viewport/theme combos), plus visual verification of three tabs at 360/768/1280 dark/light.
+- **Prevention Rule:** Always run the full 6-point gate before touching `context/tasks.md`; append-only Mistakes Log — never delete or overwrite previous entries.
+

@@ -19,7 +19,7 @@ const baseOptions: CiGeneratorOptions = {
   targetUrl: 'https://example.com',
   minScore: 85,
   failOnWafHold: false,
-  apiBaseUrl: 'https://headervane.example.com',
+  apiBaseUrl: 'https://headervane.loklabs.workers.dev',
 };
 
 describe('ciGenerators — URL Validation & Encoding', () => {
@@ -164,7 +164,7 @@ describe('ciGenerators — TypeScript/Node fetch Snippet', () => {
   it('includes the target URL and API base', () => {
     const result = generateFetchSnippet(baseOptions);
     expect(result.content).toContain('https://example.com');
-    expect(result.content).toContain('headervane.example.com');
+    expect(result.content).toContain('headervane.loklabs.workers.dev');
   });
 });
 

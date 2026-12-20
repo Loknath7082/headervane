@@ -1,6 +1,6 @@
 /**
  * HeaderVane — Interactive Safe CSP Builder Component
- * Uses Obsidian & Neon Rose design system.
+ * Monochrome Ink + Cobalt design system.
  */
 
 import { useState, useCallback, useMemo } from 'react';
@@ -32,6 +32,7 @@ import {
   validateOrigin,
 } from '../utils/cspBuilder';
 import { copyToClipboard } from '../utils/exporters';
+import { HoverFillButton } from './HoverFillButton';
 
 interface CspBuilderProps {
   policy: CspPolicy;
@@ -113,76 +114,85 @@ export function CspBuilder({ policy, onPolicyChange }: CspBuilderProps) {
 
   return (
     <div className="space-y-6" role="region" aria-label="CSP Builder">
-      {/* Header with mode toggle and copy */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">Interactive Safe CSP Builder</h2>
-          <p className="text-sm text-muted mt-1">
-            Start from a strict baseline. Add curated presets or custom origins. Defaults to{' '}
-            <code className="mono text-xs bg-elevated px-1.5 py-0.5 rounded">
-              Content-Security-Policy-Report-Only
-            </code>
-            {' '}for safe rollout.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Mode Toggle */}
-          <div className="flex items-center gap-2" role="group" aria-label="CSP Mode">
-            <span className="text-xs text-muted">Mode:</span>
-            <div className="segmented">
-              <button
-                type="button"
-                className={`segment ${policy.mode === 'report-only' ? '[aria-pressed="true"]' : ''} whitespace-nowrap`}
-                onClick={() => handleModeChange('report-only')}
-                aria-pressed={policy.mode === 'report-only'}
-              >
-                <ShieldIcon className="h-3.5 w-3.5" />
-                Report-Only
-              </button>
-              <button
-                type="button"
-                className={`segment ${policy.mode === 'enforce' ? '[aria-pressed="true"]' : ''} whitespace-nowrap`}
-                onClick={() => handleModeChange('enforce')}
-                aria-pressed={policy.mode === 'enforce'}
-              >
-                <ShieldIcon className="h-3.5 w-3.5" />
-                Enforce
-              </button>
-            </div>
+      {/* Top Builder Card */}
+      <section className="card-3d rounded-2xl p-5 sm:p-6" aria-labelledby="builder-title">
+        <div className="space-y-4">
+          <div className="min-w-0">
+            <h2 id="builder-title" className="text-lg font-bold tracking-[-0.01em]">
+              Safe CSP Builder
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted">
+              Start from a strict baseline. Add curated presets or custom origins. Defaults to{' '}
+              <code className="mono break-words rounded bg-elevated px-1.5 py-0.5 text-xs">
+                Content-Security-Policy-Report-Only
+              </code>{' '}
+              for safe rollout.
+            </p>
           </div>
 
-          {/* Copy Button */}
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={handleCopy}
-            aria-label={copied ? 'Copied to clipboard' : 'Copy CSP header'}
-          >
-            {copied ? (
-              <>
-                <CheckIcon className="h-3.5 w-3.5" />
-                Copied
-              </>
-            ) : (
-              <>
-                <CopyIcon className="h-3.5 w-3.5" />
-                Copy Header
-              </>
-            )}
-          </button>
-        </div>
-      </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Mode Toggle */}
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="CSP Mode">
+              <span className="text-xs text-muted">Mode:</span>
+              <div className="segmented">
+                <button
+                  type="button"
+                  className={`segment whitespace-nowrap ${
+                    policy.mode === 'report-only' ? 'bg-ink text-canvas' : ''
+                  }`}
+                  onClick={() => handleModeChange('report-only')}
+                  aria-pressed={policy.mode === 'report-only'}
+                >
+                  <ShieldIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  Report-Only
+                </button>
+                <button
+                  type="button"
+                  className={`segment whitespace-nowrap ${
+                    policy.mode === 'enforce' ? 'bg-ink text-canvas' : ''
+                  }`}
+                  onClick={() => handleModeChange('enforce')}
+                  aria-pressed={policy.mode === 'enforce'}
+                >
+                  <ShieldIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  Enforce
+                </button>
+              </div>
+            </div>
 
-      {/* Strength Meter */}
-      <StrengthMeter strength={strength} />
+            {/* Copy Button */}
+            <HoverFillButton
+              variant="outline"
+              withArrow={false}
+              className="h-9"
+              onClick={handleCopy}
+              aria-label={copied ? 'Copied to clipboard' : 'Copy CSP header'}
+            >
+              {copied ? (
+                <>
+                  <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  Copied
+                </>
+              ) : (
+                <>
+                  <CopyIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  Copy Header
+                </>
+              )}
+            </HoverFillButton>
+          </div>
+        </div>
+
+        {/* CSP Strength bar below */}
+        <StrengthMeter strength={strength} />
+      </section>
 
       {/* 6 Curated Presets */}
       <section aria-labelledby="presets-heading">
         <h3 id="presets-heading" className="eyebrow mb-3">
-          Curated Presets (Last Verified: Dec 2026)
+          Curated Presets
         </h3>
-        <div className="flex flex-wrap gap-3" role="list">
+        <div className="grid gap-3.5 sm:grid-cols-2" role="list">
           {CSP_PRESETS.map((preset) => (
             <PresetCard
               key={preset.id}
@@ -196,13 +206,13 @@ export function CspBuilder({ policy, onPolicyChange }: CspBuilderProps) {
 
       {/* Custom Origin Editor */}
       <section aria-labelledby="custom-heading">
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h3 id="custom-heading" className="eyebrow">
             Custom Directive Origins
           </h3>
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
+            className="btn btn-ghost btn-sm h-9"
             onClick={() => setShowAllDirectives(!showAllDirectives)}
             aria-expanded={showAllDirectives}
           >
@@ -229,21 +239,21 @@ export function CspBuilder({ policy, onPolicyChange }: CspBuilderProps) {
       </section>
 
       {/* Live CSP Output */}
-      <section aria-labelledby="output-heading">
-        <h3 id="output-heading" className="eyebrow mb-2">Live CSP Header</h3>
-        <div className="code-block relative">
-          <div className="flex items-center justify-between mb-2">
-            <span className="mono text-xs text-muted">{headerName}</span>
+      <section aria-labelledby="output-heading" className="card-3d rounded-2xl p-5 sm:p-6">
+        <h3 id="output-heading" className="eyebrow mb-3">Live CSP Header</h3>
+        <div className="rounded-xl border border-white/15 bg-[#0B0F17] p-3.5 text-slate-100 sm:p-4">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="mono min-w-0 break-all text-xs text-slate-400">{headerName}</span>
             <button
               type="button"
-              className="btn btn-ghost btn-sm btn-icon"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 text-slate-300 transition hover:border-cobalt hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt"
               onClick={handleCopy}
               aria-label="Copy full header"
             >
-              <CopyIcon className="h-3.5 w-3.5" />
+              <CopyIcon className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
-          <pre className="mono text-[11px] whitespace-pre-wrap break-all">
+          <pre className="mono whitespace-pre-wrap break-all text-[11px] leading-relaxed text-slate-100">
             <code>{cspString || '<em class="text-muted">No directives (should not happen)</em>'}</code>
           </pre>
         </div>
@@ -262,21 +272,46 @@ interface StrengthMeterProps {
 
 function StrengthMeter({ strength }: StrengthMeterProps) {
   const colorClass = `badge-${strength.color}`;
+  const fillPercent =
+    strength.level === 'strong' ? 100 : strength.level === 'moderate' ? 62 : 26;
+  const fillClass =
+    strength.level === 'strong'
+      ? 'bg-pass'
+      : strength.level === 'moderate'
+        ? 'bg-warn'
+        : 'bg-critical';
 
   return (
-    <div className="card card-hover" role="region" aria-label="CSP Strength Meter">
+    <div
+      className="mt-5 border-t border-line pt-4"
+      role="region"
+      aria-label="CSP Strength Meter"
+    >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <div className={`badge ${colorClass} flex items-center gap-1.5`}>
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <div className={`badge ${colorClass} flex shrink-0 items-center gap-1.5`}>
             {strength.label === 'Strong' && <CheckCircleIcon className="h-3 w-3" />}
             {strength.label === 'Moderate' && <AlertIcon className="h-3 w-3" />}
             {strength.label === 'Decorative / Weak' && <XCircleIcon className="h-3 w-3" />}
             <span>CSP Strength: {strength.label}</span>
           </div>
+          <div
+            className="bar h-1.5 w-full min-w-0 sm:w-44"
+            role="progressbar"
+            aria-label="CSP strength"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={fillPercent}
+          >
+            <div
+              className={`bar-fill ${fillClass}`}
+              style={{ width: `${fillPercent}%` }}
+            />
+          </div>
         </div>
 
-        <details className="w-full sm:w-auto">
-          <summary className="cursor-pointer text-sm text-muted flex items-center gap-1.5">
+        <details className="w-full min-w-0 sm:w-auto sm:shrink-0">
+          <summary className="flex cursor-pointer items-center gap-1.5 text-sm text-muted">
             <span>Why this rating?</span>
             <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
               <path d="M6 9l6 6 6-6" />
@@ -285,8 +320,8 @@ function StrengthMeter({ strength }: StrengthMeterProps) {
           <ul className="mt-3 space-y-1.5 text-sm text-muted">
             {strength.reasons.map((reason, i) => (
               <li key={i} className="flex items-start gap-2">
-                <span className="mono text-[10px] mt-0.5">•</span>
-                <span>{reason}</span>
+                <span className="mono mt-0.5 text-[10px]">•</span>
+                <span className="min-w-0 break-words">{reason}</span>
               </li>
             ))}
           </ul>
@@ -303,54 +338,64 @@ interface PresetCardProps {
 }
 
 function PresetCard({ preset, isActive, onToggle }: PresetCardProps) {
+  const directiveEntries = Object.entries(preset.adds).filter(
+    ([, origins]) => origins.length > 0
+  );
   const directiveCount = Object.values(preset.adds).flat().length;
 
   return (
     <button
       type="button"
       role="listitem"
-      className={`card card-hover flex flex-col gap-2 ${isActive ? 'border-accent/50 bg-accent/5' : ''}`}
+      className={`card card-hover flex w-full min-w-0 flex-col gap-2.5 text-left ${
+        isActive
+          ? 'border-cobalt bg-blue-500/[0.08] ring-1 ring-cobalt/40 dark:bg-blue-500/[0.15]'
+          : ''
+      }`}
       onClick={() => onToggle(preset.id, !isActive)}
       aria-pressed={isActive}
-      style={{ minWidth: '220px', flex: '1 1 220px' }}
     >
-      <div className="flex flex-col gap-1.5">
-        {/* Title row - full width, no truncation */}
-        <h4 className="font-medium whitespace-nowrap">{preset.name}</h4>
-
-        {/* Metadata row */}
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-1.5">
-            {isActive && (
-              <span className="badge badge-pass shrink-0 whitespace-nowrap">Active</span>
-            )}
-            <span className="mono text-[10px] text-muted">Last Verified: {preset.lastVerified}</span>
-            <span className="mono text-[11px] text-muted">{directiveCount} origin(s)</span>
-          </div>
-        </div>
-
-        {/* Description */}
-        <p className="text-xs text-muted line-clamp-2">{preset.description}</p>
-        {preset.warning && (
-          <p className="text-xs text-warn flex items-center gap-1">
-            <AlertIcon className="h-3 w-3 shrink-0" />
-            <span>{preset.warning}</span>
-          </p>
+      {/* Title row — wraps freely, never clipped */}
+      <div className="flex items-start justify-between gap-2">
+        <h4 className="min-w-0 flex-1 break-words text-[15px] font-bold leading-snug">
+          {preset.name}
+        </h4>
+        {isActive && (
+          <span className="badge shrink-0 border-cobalt bg-accent-solid text-white">
+            ACTIVE
+          </span>
         )}
+      </div>
 
-        {/* Adds to directives */}
-        <div className="flex items-center gap-1.5 pt-1 border-t border-line">
-          <span className="text-[10px] text-muted shrink-0">Adds to:</span>
-          <div className="flex flex-wrap gap-1">
-            {Object.entries(preset.adds)
-              .filter(([, origins]) => origins.length > 0)
-              .map(([directive]) => (
-                <span key={directive} className="mono text-[10px] badge badge-neutral">
+      {/* Full description — no truncation */}
+      <p className="break-words text-sm leading-relaxed text-muted">
+        {preset.description}
+      </p>
+
+      {preset.warning && (
+        <p className="flex items-start gap-1.5 text-xs text-warn">
+          <AlertIcon className="mt-0.5 h-3 w-3 shrink-0" />
+          <span className="min-w-0 break-words">{preset.warning}</span>
+        </p>
+      )}
+
+      <div className="mt-auto space-y-2 pt-1">
+        <p className="text-xs text-muted">
+          Verified {preset.lastVerified} · {directiveCount} origin(s)
+        </p>
+
+        {directiveEntries.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2">
+            <span className="shrink-0 text-[10px] text-muted">Adds to:</span>
+            <div className="flex min-w-0 flex-wrap gap-1">
+              {directiveEntries.map(([directive]) => (
+                <span key={directive} className="badge badge-neutral mono text-[10px]">
                   {directive}
                 </span>
               ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </button>
   );
@@ -478,20 +523,20 @@ function DirectiveEditor({
 
       {/* Current origins */}
       {origins.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 ml-[128px] sm:ml-0">
+        <div className="flex flex-wrap gap-1.5 sm:ml-[128px]">
           {origins.map((o, i) => (
             <span
               key={`${directive}-${i}`}
               className={`badge ${
                 o.source === 'baseline' ? 'badge-neutral' : o.source === 'preset' ? 'badge-pass' : 'badge-warn'
-              } flex items-center gap-1`}
+              } flex max-w-full min-w-0 items-center gap-1`}
             >
-              <span className="mono text-[10px]">{o.value}</span>
-              <span className="text-[9px] uppercase">{o.source}</span>
+              <span className="mono min-w-0 break-all whitespace-normal text-[10px]">{o.value}</span>
+              <span className="shrink-0 text-[9px] uppercase">{o.source}</span>
               {o.source === 'custom' && (
                 <button
                   type="button"
-                  className="btn btn-ghost btn-icon p-0.5"
+                  className="btn btn-ghost btn-icon shrink-0 p-0.5"
                   onClick={() => onRemove(directive, o.value)}
                   aria-label={`Remove ${o.value} from ${directive}`}
                 >
@@ -504,7 +549,7 @@ function DirectiveEditor({
       )}
 
       {!hasCustomOrPreset && origins.length > 0 && (
-        <p className="text-xs text-muted ml-[128px] sm:ml-0">
+        <p className="text-xs text-muted sm:ml-[128px]">
           Baseline only — add presets or custom origins to extend.
         </p>
       )}
