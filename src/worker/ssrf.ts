@@ -164,7 +164,8 @@ function isObfuscatedIpv4(hostname: string): boolean {
 }
 
 function isBlockedHostname(hostname: string): boolean {
-  const lower = hostname.toLowerCase();
+  // Normalize case and strip trailing FQDN dots (e.g., "LOCALHOST." / "home.arpa.")
+  const lower = hostname.toLowerCase().replace(/\.+$/, '');
   
   // Exact matches
   if (BLOCKED_HOSTNAMES.has(lower)) return true;

@@ -103,6 +103,19 @@ describe('validateUrlForSsrf — Hostname Blocking', () => {
     expect(validateUrlForSsrf('https://test.home.arpa').ok).toBe(false);
   });
 
+  it('blocks uppercase localhost hostname', () => {
+    expect(validateUrlForSsrf('http://LOCALHOST/').ok).toBe(false);
+  });
+
+  it('blocks uppercase localhost with trailing dot', () => {
+    expect(validateUrlForSsrf('http://LOCALHOST./').ok).toBe(false);
+  });
+
+  it('blocks trailing-dot internal hostnames', () => {
+    expect(validateUrlForSsrf('http://home.arpa./').ok).toBe(false);
+    expect(validateUrlForSsrf('http://test.localdomain./').ok).toBe(false);
+  });
+
   it('blocks metadata hostnames', () => {
     expect(validateUrlForSsrf('https://metadata').ok).toBe(false);
     expect(validateUrlForSsrf('https://metadata.google.internal').ok).toBe(false);
