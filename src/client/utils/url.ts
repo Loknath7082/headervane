@@ -11,10 +11,10 @@ const HAS_WHITESPACE = /\s/;
 
 /** Trim input and prepend `https://` only when no scheme was supplied. */
 export function normalizeUserUrl(rawInput: string): string {
-  const trimmed = rawInput.trim();
-  if (trimmed.length === 0) return '';
-  if (HAS_SCHEME.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
+	const trimmed = rawInput.trim();
+	if (trimmed.length === 0) return "";
+	if (HAS_SCHEME.test(trimmed)) return trimmed;
+	return `https://${trimmed}`;
 }
 
 /**
@@ -26,21 +26,21 @@ export function normalizeUserUrl(rawInput: string): string {
  * relying on the URL parser alone would send obvious typos to the edge.
  */
 export function parseUserUrl(rawInput: string): URL | null {
-  const normalized = normalizeUserUrl(rawInput);
-  if (normalized.length === 0) return null;
-  if (HAS_WHITESPACE.test(normalized)) return null;
+	const normalized = normalizeUserUrl(rawInput);
+	if (normalized.length === 0) return null;
+	if (HAS_WHITESPACE.test(normalized)) return null;
 
-  let parsed: URL;
-  try {
-    parsed = new URL(normalized);
-  } catch {
-    return null;
-  }
+	let parsed: URL;
+	try {
+		parsed = new URL(normalized);
+	} catch {
+		return null;
+	}
 
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
-  if (parsed.hostname.length === 0) return null;
-  if (parsed.hostname.includes('%')) return null;
-  if (parsed.username.length > 0 || parsed.password.length > 0) return null;
+	if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+	if (parsed.hostname.length === 0) return null;
+	if (parsed.hostname.includes("%")) return null;
+	if (parsed.username.length > 0 || parsed.password.length > 0) return null;
 
-  return parsed;
+	return parsed;
 }
