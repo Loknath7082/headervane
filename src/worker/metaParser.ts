@@ -6,10 +6,6 @@
 
 import type { MetaTrap } from "./types";
 
-// ============================================================================
-// Constants
-// ============================================================================
-
 const WAF_CHALLENGE_TITLE_PATTERNS = [
 	/just a moment/i,
 	/attention required/i,
@@ -31,10 +27,6 @@ const META_CONTENT_FIRST_PATTERN =
 	/<meta\s+[^>]*content\s*=\s*(["'])([\s\S]*?)\1[^>]*http-equiv\s*=\s*(["'])([^"']+)\3[^>]*>/gi;
 
 const TITLE_PATTERN = /<title[^>]*>([^<]*)<\/title>/i;
-
-// ============================================================================
-// Public API
-// ============================================================================
 
 export interface MetaParseResult {
 	title: string | null;

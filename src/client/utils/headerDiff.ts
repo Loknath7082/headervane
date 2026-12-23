@@ -1,14 +1,8 @@
 /**
- * HeaderVane — Header Diff / Drift Comparator (Pure Utilities)
- * 100% client-side, compares two ScanReport objects for header drift analysis.
- * Reuses existing /api/scan endpoint — no backend changes.
+ * Header diff / drift comparator — client-side, compares two ScanReport objects.
  */
 
 import type { CspAnalysis, ScanReport } from "../../worker/types";
-
-// ============================================================================
-// Types
-// ============================================================================
 
 /** Classification of a header/directive change between two reports */
 export type DiffClassification =
@@ -89,10 +83,6 @@ export interface DiffAiPromptOptions {
 	cspMode?: "report-only" | "enforce";
 	hstsStage?: 1 | 2 | 3;
 }
-
-// ============================================================================
-// Helpers
-// ============================================================================
 
 /** Extract header value from rawHeaders array */
 function getHeaderValue(report: ScanReport, headerName: string): string | null {
@@ -341,10 +331,6 @@ function getCspMode(report: ScanReport): "enforce" | "report-only" | "missing" {
 	if (report.csp.reportOnlyOnly) return "report-only";
 	return "enforce";
 }
-
-// ============================================================================
-// Public API
-// ============================================================================
 
 /** Compute score and grade deltas between two reports */
 export function computeScoreDeltas(
@@ -856,3 +842,10 @@ export function generateDiffFilename(
 	const dateStr = new Date(diff.generatedAt).toISOString().split("T")[0];
 	return `headervane-diff-${hostA}-vs-${hostB}-${dateStr}.${extension}`;
 }
+
+
+
+
+
+
+

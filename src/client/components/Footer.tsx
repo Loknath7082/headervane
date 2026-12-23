@@ -43,10 +43,6 @@ function FooterHeading({ children }: { children: ReactNode }) {
 	);
 }
 
-/**
- * Single shared link-only footer rendered once in the root shell for every
- * view. Long policy prose lives in LegalModal, never in the footer itself.
- */
 export function Footer({ view, onViewChange, onOpenRubric }: FooterProps) {
 	const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
 
@@ -62,7 +58,6 @@ export function Footer({ view, onViewChange, onOpenRubric }: FooterProps) {
 		<footer className="mt-14 border-t border-line bg-footerbg">
 			<div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
 				<div className="grid grid-cols-2 gap-10 py-12 md:grid-cols-4">
-					{/* Col 1 — brand */}
 					<div className="col-span-2 md:col-span-1">
 						<a
 							href="/"
@@ -83,7 +78,6 @@ export function Footer({ view, onViewChange, onOpenRubric }: FooterProps) {
 						</span>
 					</div>
 
-					{/* Col 2 — tools */}
 					<nav aria-label="Tools">
 						<FooterHeading>Tools</FooterHeading>
 						<ul className="grid gap-2.5">
@@ -105,7 +99,6 @@ export function Footer({ view, onViewChange, onOpenRubric }: FooterProps) {
 						</ul>
 					</nav>
 
-					{/* Col 3 — resources */}
 					<nav aria-label="Resources">
 						<FooterHeading>Resources</FooterHeading>
 						<ul className="grid gap-2.5">
@@ -126,7 +119,6 @@ export function Footer({ view, onViewChange, onOpenRubric }: FooterProps) {
 						</ul>
 					</nav>
 
-					{/* Col 4 — legal */}
 					<nav aria-label="Legal">
 						<FooterHeading>Legal</FooterHeading>
 						<ul className="grid gap-2.5">
@@ -146,7 +138,6 @@ export function Footer({ view, onViewChange, onOpenRubric }: FooterProps) {
 					</nav>
 				</div>
 
-				{/* Minimal bottom bar */}
 				<div className="flex flex-wrap items-center justify-between gap-2 border-t border-line py-4">
 					<span className="mono text-xs text-muted">
 						© 2026 HeaderVane · v1.2.4

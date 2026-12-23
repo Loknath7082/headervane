@@ -13,9 +13,7 @@ type AppContext = Context<{ Bindings: Env }>;
 
 const app = new Hono<{ Bindings: Env }>();
 
-// ============================================================================
 // Security Headers Middleware - HeaderVane must score A+ on its own rubric
-// ============================================================================
 app.use(
 	"*",
 	secureHeaders({
@@ -75,9 +73,6 @@ app.use(
 	}),
 );
 
-// ============================================================================
-// Zod Schemas
-// ============================================================================
 const ScanRequestSchema = z.object({
 	url: z.string().min(1, "URL is required").max(2048, "URL too long"),
 });
@@ -86,9 +81,6 @@ const ScanQuerySchema = z.object({
 	url: z.string().min(1, "URL is required").max(2048, "URL too long"),
 });
 
-// ============================================================================
-// Rate Limit Helper
-// ============================================================================
 function getClientIp(c: AppContext): string {
 	// Cloudflare provides CF-Connecting-IP header (trusted, set by edge)
 	// In production, ONLY trust CF-Connecting-IP. X-Forwarded-For is spoofable.
@@ -114,20 +106,6 @@ async function enforceRateLimit(
 	const windowMs = parseInt(c.env.RATE_LIMIT_WINDOW_MS || "60000", 10);
 	const maxRequests = parseInt(c.env.RATE_LIMIT_MAX_REQUESTS || "10", 10);
 
-	// Debug logging for tests
-	if (process.env.NODE_ENV === "test") {
-		console.log(
-			"[DEBUG enforceRateLimit] RATE_LIMIT_MAX_REQUESTS:",
-			c.env.RATE_LIMIT_MAX_REQUESTS,
-			"RATE_LIMIT_WINDOW_MS:",
-			c.env.RATE_LIMIT_WINDOW_MS,
-			"maxRequests:",
-			maxRequests,
-			"windowMs:",
-			windowMs,
-		);
-	}
-
 	const result = await checkRateLimit(clientIp, {
 		limit: maxRequests,
 		windowMs,
@@ -150,9 +128,7 @@ async function enforceRateLimit(
 	return result;
 }
 
-// ============================================================================
 // Error Response Helper (Zero-Log Privacy)
-// ============================================================================
 function createErrorResponse(
 	c: AppContext,
 	code: ScanErrorCode,
@@ -173,9 +149,7 @@ function createErrorResponse(
 	);
 }
 
-// ============================================================================
 // Health Check
-// ============================================================================
 app.get("/api/health", (c) => {
 	return c.json({
 		status: "ok",
@@ -184,9 +158,7 @@ app.get("/api/health", (c) => {
 	});
 });
 
-// ============================================================================
 // POST /api/scan
-// ============================================================================
 app.post("/api/scan", async (c) => {
 	// Rate limiting
 	const rateLimitResult = await enforceRateLimit(c);
@@ -232,13 +204,6 @@ app.post("/api/scan", async (c) => {
 	// Fetch target safely with streaming
 	let fetchResult: SafeFetchResult;
 	try {
-		if (process.env.NODE_ENV === "test") {
-			console.log(
-				"[DEBUG scan-endpoint] FETCH_IMPL:",
-				typeof c.env.FETCH_IMPL,
-				c.env.FETCH_IMPL === fetch ? "global fetch" : "custom",
-			);
-		}
 		const fetchOptions: Parameters<typeof fetchTargetSafely>[1] = {
 			timeoutMs: parseInt(c.env.FETCH_TIMEOUT_MS || "8000", 10),
 			maxRedirectHops: parseInt(c.env.MAX_REDIRECT_HOPS || "6", 10),
@@ -293,9 +258,7 @@ app.post("/api/scan", async (c) => {
 	});
 });
 
-// ============================================================================
 // GET /api/scan?url=... (for shareable deep-links)
-// ============================================================================
 app.get("/api/scan", async (c) => {
 	// Rate limiting
 	const rateLimitResult = await enforceRateLimit(c);
@@ -334,13 +297,6 @@ app.get("/api/scan", async (c) => {
 	// Fetch target safely with streaming
 	let fetchResult: SafeFetchResult;
 	try {
-		if (process.env.NODE_ENV === "test") {
-			console.log(
-				"[DEBUG scan-endpoint] FETCH_IMPL:",
-				typeof c.env.FETCH_IMPL,
-				c.env.FETCH_IMPL === fetch ? "global fetch" : "custom",
-			);
-		}
 		const fetchOptions: Parameters<typeof fetchTargetSafely>[1] = {
 			timeoutMs: parseInt(c.env.FETCH_TIMEOUT_MS || "8000", 10),
 			maxRedirectHops: parseInt(c.env.MAX_REDIRECT_HOPS || "6", 10),
@@ -399,9 +355,7 @@ app.get("/api/scan", async (c) => {
 	});
 });
 
-// ============================================================================
 // Test helper endpoints (only in development/test)
-// ============================================================================
 if (process.env.NODE_ENV === "test") {
 	app.post("/api/__test__/reset-rate-limit", async (c) => {
 		await c.req.json().catch(() => ({}));
@@ -415,9 +369,7 @@ if (process.env.NODE_ENV === "test") {
 	});
 }
 
-// ============================================================================
 // Serve Static Assets (React app)
-// ============================================================================
 app.get("*", async (c) => {
 	// Under `vite dev` the Worker has no ASSETS binding (Vite serves the SPA
 	// itself), so an unmatched path would otherwise throw a TypeError -> 500.
@@ -495,9 +447,6 @@ app.get("*", async (c) => {
 export default app;
 
 export { analyzeCsp } from "./cspAnalyzer";
-// ============================================================================
-// Export factory for testing with mock fetch
-// ============================================================================
 export { fetchTargetSafely } from "./fetcher";
 export { parseHtmlHead } from "./metaParser";
 export { checkRateLimit, clearRateLimitStore } from "./rateLimit";

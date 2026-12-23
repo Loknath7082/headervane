@@ -57,9 +57,7 @@ export interface ScanRequest {
 	url: string;
 }
 
-// ============================================================================
 // M3: Deep Analyzers & 100-Point Scoring Engine Types
-// ============================================================================
 
 /** Meta http-equiv trap finding */
 export interface MetaTrap {

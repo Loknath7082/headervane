@@ -1,7 +1,4 @@
-/**
- * HeaderVane — Client-Side Console CSP Violation Patcher Component
- * 100% local, zero network calls.
- */
+
 
 import { useCallback, useMemo, useState } from "react";
 import type { CspPolicy } from "../utils/cspBuilder";
@@ -45,10 +42,7 @@ export function CspPatcher({ onPatchesReady, builderPolicy }: CspPatcherProps) {
 		return generatePatches(parsed.violations);
 	}, [parsed]);
 
-	// Notify parent when patches change
-	// Using a ref-like pattern via useEffect would be better, but for simplicity:
-	// The parent can read patches from this component's state if needed
-	// Or we call onPatchesReady on parse
+
 
 	const handleParse = useCallback(() => {
 		if (!input.trim()) {
@@ -140,7 +134,6 @@ export function CspPatcher({ onPatchesReady, builderPolicy }: CspPatcherProps) {
 				</p>
 			</div>
 
-			{/* Input Area */}
 			<section aria-labelledby="input-heading" className="min-w-0">
 				<div className="mb-2 flex flex-wrap items-center justify-between gap-2">
 					<h3 id="input-heading" className="eyebrow">
@@ -214,7 +207,6 @@ export function CspPatcher({ onPatchesReady, builderPolicy }: CspPatcherProps) {
 				</div>
 			</section>
 
-			{/* Summary */}
 			{parsed && (
 				<section aria-labelledby="summary-heading" className="card min-w-0">
 					<h3 id="summary-heading" className="eyebrow mb-2">
@@ -242,7 +234,6 @@ export function CspPatcher({ onPatchesReady, builderPolicy }: CspPatcherProps) {
 				</section>
 			)}
 
-			{/* Violations List */}
 			{parsed && parsed.violations.length > 0 && (
 				<section aria-labelledby="violations-heading" className="min-w-0">
 					<h3 id="violations-heading" className="eyebrow mb-3">
@@ -264,7 +255,6 @@ export function CspPatcher({ onPatchesReady, builderPolicy }: CspPatcherProps) {
 				</section>
 			)}
 
-			{/* No violations state */}
 			{parsed && parsed.violations.length === 0 && input.trim() && (
 				<section className="card min-w-0 py-8 text-center">
 					<ShieldIcon className="mx-auto mb-3 h-10 w-10 text-pass" />
@@ -277,7 +267,6 @@ export function CspPatcher({ onPatchesReady, builderPolicy }: CspPatcherProps) {
 				</section>
 			)}
 
-			{/* Patches / Suggestions */}
 			{patches.length > 0 && (
 				<section aria-labelledby="patches-heading" className="min-w-0">
 					<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -308,7 +297,6 @@ export function CspPatcher({ onPatchesReady, builderPolicy }: CspPatcherProps) {
 				</section>
 			)}
 
-			{/* Empty state */}
 			{!input.trim() && (
 				<section className="card min-w-0 py-10 text-center">
 					<TerminalIcon className="mx-auto mb-3 h-12 w-12 text-line-strong" />
@@ -333,9 +321,7 @@ export function CspPatcher({ onPatchesReady, builderPolicy }: CspPatcherProps) {
 	);
 }
 
-// ============================================================================
-// Sub-components
-// ============================================================================
+
 
 interface ViolationCardProps {
 	violation: CspViolation;

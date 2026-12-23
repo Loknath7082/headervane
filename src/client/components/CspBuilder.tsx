@@ -1,7 +1,4 @@
-/**
- * HeaderVane — Interactive Safe CSP Builder Component
- * Monochrome Ink + Cobalt design system.
- */
+
 
 import { useCallback, useMemo, useState } from "react";
 import {
@@ -296,9 +293,7 @@ export function CspBuilder({ policy, onPolicyChange }: CspBuilderProps) {
 	);
 }
 
-// ============================================================================
-// Sub-components
-// ============================================================================
+
 
 interface StrengthMeterProps {
 	strength: CspStrength;

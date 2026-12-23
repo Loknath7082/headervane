@@ -1,9 +1,4 @@
-/**
- * HeaderVane — CI / API Workbench (v1.2)
- *
- * 100% client-side interactive workbench for generating CI/CD integration snippets
- * and exploring the free JSON API with a live playground.
- */
+
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ScanReport } from "../../worker/types";
@@ -41,7 +36,6 @@ interface PlaygroundResult {
 }
 
 export function CiApiWorkbench() {
-	// --- Config State ---
 	const [targetUrl, setTargetUrl] = useState("https://example.com");
 	const [minScore, setMinScore] = useState<MinScoreOption>(
 		MIN_SCORE_OPTIONS[1],
@@ -49,7 +43,6 @@ export function CiApiWorkbench() {
 	const [failOnWafHold, setFailOnWafHold] = useState(false);
 	const [apiBaseUrl, setApiBaseUrl] = useState("");
 
-	// --- UI State ---
 	const [activeTab, setActiveTab] = useState<SnippetTab>("github-actions");
 	const [playgroundResult, setPlaygroundResult] = useState<PlaygroundResult>({
 		status: "idle",
@@ -57,10 +50,8 @@ export function CiApiWorkbench() {
 	const [copiedId, setCopiedId] = useState<string | null>(null);
 	const [urlError, setUrlError] = useState<string | null>(null);
 
-	// Refs for auto-copy toast timeout
 	const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-	// Initialize apiBaseUrl from window.location on mount
 	useEffect(() => {
 		if (typeof window !== "undefined") {
 			const origin = window.location.origin;
@@ -68,7 +59,6 @@ export function CiApiWorkbench() {
 		}
 	}, []);
 
-	// Validate target URL on change
 	useEffect(() => {
 		const parsed = parseUserUrl(targetUrl);
 		setUrlError(
@@ -78,7 +68,6 @@ export function CiApiWorkbench() {
 		);
 	}, [targetUrl]);
 
-	// Get current generator options
 	const options: CiGeneratorOptions = {
 		targetUrl,
 		minScore: minScore.score,
@@ -88,10 +77,8 @@ export function CiApiWorkbench() {
 			(typeof window !== "undefined" ? window.location.origin : ""),
 	};
 
-	// Generate all snippets
 	const snippets = generateAllSnippets(options);
 
-	// Find current snippet
 	const currentSnippet = snippets.find((s) => {
 		if (activeTab === "github-actions")
 			return s.filename === "headervane-check.yml";
@@ -99,7 +86,6 @@ export function CiApiWorkbench() {
 		return s.filename === "headervane-scan.ts";
 	});
 
-	// Copy to clipboard
 	const handleCopy = useCallback((content: string, id: string) => {
 		navigator.clipboard.writeText(content).then(() => {
 			setCopiedId(id);
@@ -108,7 +94,6 @@ export function CiApiWorkbench() {
 		});
 	}, []);
 
-	// Download as file
 	const handleDownload = useCallback((content: string, filename: string) => {
 		const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
 		const url = URL.createObjectURL(blob);
@@ -121,7 +106,6 @@ export function CiApiWorkbench() {
 		URL.revokeObjectURL(url);
 	}, []);
 
-	// Run live playground test
 	const handleRunPlayground = useCallback(async () => {
 		const parsed = parseUserUrl(targetUrl);
 		if (parsed === null) {
@@ -144,7 +128,6 @@ export function CiApiWorkbench() {
 		}
 	}, [targetUrl]);
 
-	// Format JSON for display
 	const formatJson = (obj: unknown): string => {
 		try {
 			return JSON.stringify(obj, null, 2);
@@ -153,7 +136,6 @@ export function CiApiWorkbench() {
 		}
 	};
 
-	// Get grade badge class
 	const getGradeClass = (grade: string): string => {
 		if (grade === "A+" || grade === "A") return "badge-pass";
 		if (grade === "B" || grade === "C" || grade === "HOLD") return "badge-warn";
@@ -162,7 +144,6 @@ export function CiApiWorkbench() {
 
 	return (
 		<div className="max-w-5xl mx-auto space-y-8">
-			{/* ===== Page Header ===== */}
 			<header className="pt-8 sm:pt-10 mb-6">
 				<h1 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em]">
 					CI / API Integration
@@ -173,7 +154,6 @@ export function CiApiWorkbench() {
 				</p>
 			</header>
 
-			{/* ===== Interactive Config Card ===== */}
 			<section
 				className="card-3d rounded-2xl p-6 space-y-5"
 				aria-labelledby="config-heading"
@@ -221,7 +201,6 @@ export function CiApiWorkbench() {
 						)}
 					</div>
 
-					{/* Min Score Threshold */}
 					<div>
 						<label
 							htmlFor="ci-min-score"
@@ -247,7 +226,6 @@ export function CiApiWorkbench() {
 						</select>
 					</div>
 
-					{/* Fail on WAF Hold */}
 					<div className="mt-4 pt-3.5 border-t border-hairline flex flex-wrap items-center justify-between gap-3">
 						<label className="flex items-center gap-2 cursor-pointer">
 							<input
@@ -270,7 +248,6 @@ export function CiApiWorkbench() {
 						</button>
 					</div>
 
-					{/* API Base URL (hidden, auto-detected) */}
 					<input
 						type="hidden"
 						id="ci-api-base"
@@ -282,7 +259,6 @@ export function CiApiWorkbench() {
 				</div>
 			</section>
 
-			{/* ===== Generated Snippets ===== */}
 			<section
 				className="card-3d rounded-2xl p-6 space-y-5"
 				aria-labelledby="snippets-heading"
@@ -399,7 +375,6 @@ export function CiApiWorkbench() {
 							{currentSnippet.content.trim()}
 						</pre>
 
-						{/* GitHub Actions specific hint */}
 						{activeTab === "github-actions" && (
 							<p className="text-sm text-muted flex items-center gap-1.5">
 								<ExternalLinkIcon className="h-3.5 w-3.5 shrink-0" />
@@ -412,7 +387,6 @@ export function CiApiWorkbench() {
 							</p>
 						)}
 
-						{/* curl specific hint */}
 						{activeTab === "curl" && (
 							<p className="text-sm text-muted flex items-center gap-1.5">
 								<TerminalIcon className="h-3.5 w-3.5 shrink-0" />
@@ -422,7 +396,6 @@ export function CiApiWorkbench() {
 							</p>
 						)}
 
-						{/* Node/TS specific hint */}
 						{activeTab === "fetch" && (
 							<p className="text-sm text-muted flex items-center gap-1.5">
 								<CodeIcon className="h-3.5 w-3.5 shrink-0" />
@@ -434,7 +407,6 @@ export function CiApiWorkbench() {
 				)}
 			</section>
 
-			{/* ===== Free JSON API Reference & Live Playground ===== */}
 			<section
 				className="card-3d rounded-2xl p-6 space-y-6"
 				aria-labelledby="api-heading"
@@ -448,14 +420,12 @@ export function CiApiWorkbench() {
 				</h2>
 
 				<div className="grid gap-4 lg:grid-cols-2">
-					{/* API Documentation */}
 					<div className="space-y-4">
 						<h3 className="font-medium text-sm uppercase tracking-wide text-muted">
 							Endpoints
 						</h3>
 
 						<div className="space-y-3">
-							{/* POST /api/scan */}
 							<div className="card-elevated p-4 space-y-2">
 								<div className="flex items-center gap-2 flex-wrap">
 									<span className="badge badge-pass mono">POST</span>
@@ -494,7 +464,6 @@ export function CiApiWorkbench() {
 								</div>
 							</div>
 
-							{/* GET /api/scan?url=... */}
 							<div className="card-elevated p-4 space-y-2">
 								<div className="flex items-center gap-2 flex-wrap">
 									<span className="badge badge-neutral mono">GET</span>
@@ -516,7 +485,6 @@ export function CiApiWorkbench() {
 							</div>
 						</div>
 
-						{/* Rate Limits & Privacy */}
 						<div className="space-y-3">
 							<h3 className="font-medium text-sm uppercase tracking-wide text-muted">
 								Rate Limits &amp; Privacy
@@ -562,7 +530,6 @@ export function CiApiWorkbench() {
 							</div>
 						</div>
 
-						{/* Error Codes */}
 						<div className="space-y-3">
 							<h3 className="font-medium text-sm uppercase tracking-wide text-muted">
 								Standard Error Codes (
@@ -630,7 +597,6 @@ export function CiApiWorkbench() {
 						</div>
 					</div>
 
-					{/* Live Playground */}
 					<div className="space-y-4">
 						<h3 className="font-medium text-sm uppercase tracking-wide text-muted">
 							Live Playground

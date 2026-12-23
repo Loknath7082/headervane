@@ -207,7 +207,6 @@ export function FixWorkbench({ report }: FixWorkbenchProps) {
 				</div>
 			)}
 
-			{/* Safe Rollout Controls */}
 			<section className="card" aria-labelledby="rollout-controls">
 				<h2 id="rollout-controls" className="text-sm font-semibold text-ink">
 					Safe Rollout Controls
@@ -218,7 +217,6 @@ export function FixWorkbench({ report }: FixWorkbenchProps) {
 				</p>
 
 				<div className="mt-4 grid gap-4 sm:grid-cols-2">
-					{/* CSP Mode */}
 					<fieldset className="border border-line rounded-lg p-3">
 						<legend className="text-xs font-semibold text-muted uppercase tracking-wide">
 							CSP Mode
@@ -254,7 +252,6 @@ export function FixWorkbench({ report }: FixWorkbenchProps) {
 						</div>
 					</fieldset>
 
-					{/* HSTS Stage */}
 					<fieldset className="border border-line rounded-lg p-3">
 						<legend className="text-xs font-semibold text-muted uppercase tracking-wide">
 							HSTS Rollout Stage
@@ -289,7 +286,6 @@ export function FixWorkbench({ report }: FixWorkbenchProps) {
 					</fieldset>
 				</div>
 
-				{/* Warnings */}
 				{hasWarnings && (
 					<div
 						className="mt-4 rounded-md border border-warn/40 bg-warn/10 p-3"
@@ -309,7 +305,6 @@ export function FixWorkbench({ report }: FixWorkbenchProps) {
 				)}
 			</section>
 
-			{/* Stack Tabs */}
 			<section className="card" aria-labelledby="stack-tabs">
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<h2 id="stack-tabs" className="text-sm font-semibold text-ink">
@@ -331,7 +326,6 @@ export function FixWorkbench({ report }: FixWorkbenchProps) {
 					</div>
 				</div>
 
-				{/* Tab List */}
 				<div
 					className="mt-3 border-b border-line"
 					role="tablist"
@@ -359,7 +353,6 @@ export function FixWorkbench({ report }: FixWorkbenchProps) {
 					</nav>
 				</div>
 
-				{/* Tab Panels */}
 				<div
 					className="mt-4"
 					role="tabpanel"
@@ -415,7 +408,6 @@ export function FixWorkbench({ report }: FixWorkbenchProps) {
 				</div>
 			</section>
 
-			{/* Export Actions */}
 			<section className="card" aria-labelledby="export-actions">
 				<h2 id="export-actions" className="text-sm font-semibold text-ink">
 					Export & Share
@@ -425,7 +417,6 @@ export function FixWorkbench({ report }: FixWorkbenchProps) {
 				</p>
 
 				<div className="mt-4 flex flex-wrap gap-2">
-					{/* Copy for AI / Agent */}
 					<button
 						type="button"
 						className="btn btn-primary"
@@ -436,7 +427,6 @@ export function FixWorkbench({ report }: FixWorkbenchProps) {
 						Copy for AI / Agent
 					</button>
 
-					{/* Export VAPT Markdown */}
 					<button
 						type="button"
 						className="btn btn-secondary"
@@ -448,7 +438,6 @@ export function FixWorkbench({ report }: FixWorkbenchProps) {
 						<span className="sm:hidden">VAPT .md</span>
 					</button>
 
-					{/* Export JSON */}
 					<button
 						type="button"
 						className="btn btn-secondary"
@@ -460,7 +449,6 @@ export function FixWorkbench({ report }: FixWorkbenchProps) {
 						<span className="sm:hidden">JSON</span>
 					</button>
 
-					{/* Copy Share Link */}
 					<button
 						type="button"
 						className="btn btn-secondary"
@@ -478,7 +466,6 @@ export function FixWorkbench({ report }: FixWorkbenchProps) {
 					)}
 				</div>
 
-				{/* AI Prompt Modal */}
 				{showAiPrompt && (
 					<AiPromptModal
 						report={report}
@@ -495,7 +482,6 @@ export function FixWorkbench({ report }: FixWorkbenchProps) {
 	);
 }
 
-/** AI Prompt Modal Component */
 function AiPromptModal({
 	report,
 	stack,

@@ -52,15 +52,10 @@ export function HoverFillButton({
 	);
 
 	const anchorToCenter = useCallback((event: FocusEvent<HTMLButtonElement>) => {
-		// Keyboard focus has no pointer position — sweep out from the middle.
 		event.currentTarget.style.setProperty("--hv-fill-x", "50%");
 		event.currentTarget.style.setProperty("--hv-fill-y", "50%");
 	}, []);
 
-	// Only add `inline-flex` when the caller hasn't already set a display
-	// utility (e.g. `hidden lg:inline-flex` in AppHeader). An unconditional
-	// `inline-flex` would override `hidden` and reveal elements that should
-	// be collapsed below the `lg` breakpoint (Bug #3: inline-flex overrides hidden).
 	const hasDisplayUtility =
 		/\b(hidden|flex|inline-flex|block|inline-block|grid|inline-grid|contents|flow-root|table|inline-table)\b/.test(
 			className,

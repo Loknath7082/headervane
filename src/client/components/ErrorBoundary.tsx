@@ -25,7 +25,6 @@ export class ErrorBoundary extends Component<
 	}
 
 	componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-		// Log error code only (zero-log privacy)
 		console.error("[ErrorBoundary]", error.name, error.message);
 		if (import.meta.env.DEV) {
 			console.error(errorInfo.componentStack);

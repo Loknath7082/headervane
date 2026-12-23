@@ -1,14 +1,6 @@
 /**
- * HeaderVane — Client-Side Console CSP Violation Patcher
- * 100% local, zero network calls.
- * Parses Chrome/Edge/Firefox/Safari CSP console errors.
- * Filters browser extension noise.
- * Suggests minimal safe patches.
+ * Client-side CSP violation parser — parses console errors, filters extension noise, suggests patches.
  */
-
-// ============================================================================
-// Types
-// ============================================================================
 
 /** Parsed CSP violation from console */
 export interface CspViolation {
@@ -64,10 +56,6 @@ Refused to apply inline style because it violates the following Content Security
 
 [Report Only] Refused to execute inline script because it violates the following Content Security Policy directive: "script-src 'self'". safari-web-extension://com.example.extension/script.js`;
 
-// ============================================================================
-// Regex Patterns for Each Browser
-// ============================================================================
-
 const CHROME_PATTERN =
 	/Refused to (load the script|apply inline style|execute inline script|connect to|frame|load the image|load the font|load the style sheet) ['"]([^'"]+)['"] because it violates the following Content Security Policy directive: ["']([^"']+)["']/gi;
 
@@ -88,10 +76,6 @@ const EXTENSION_PROTOCOLS = [
 	"ms-browser-extension://",
 	"edge-extension://",
 ];
-
-// ============================================================================
-// Helpers
-// ============================================================================
 
 function isExtensionUrl(url: string): boolean {
 	return EXTENSION_PROTOCOLS.some((proto) => url.startsWith(proto));
@@ -138,10 +122,6 @@ function parseInlineAdvice(
 
 	return undefined;
 }
-
-// ============================================================================
-// Main Parser
-// ============================================================================
 
 export function parseConsoleCspErrors(input: string): ParsedViolations {
 	const violations: CspViolation[] = [];
@@ -335,10 +315,6 @@ function generateSummary(
 
 	return parts.join(" · ");
 }
-
-// ============================================================================
-// Patch Suggestion Generator
-// ============================================================================
 
 export function generatePatches(violations: CspViolation[]): PatchSuggestion[] {
 	const patches: PatchSuggestion[] = [];

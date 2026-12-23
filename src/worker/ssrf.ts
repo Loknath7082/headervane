@@ -6,10 +6,6 @@
 
 import type { SsrfValidationResult } from "./types";
 
-// ============================================================================
-// Constants
-// ============================================================================
-
 const ALLOWED_PROTOCOLS = ["http:", "https:"] as const;
 const ALLOWED_PORTS = new Set(["80", "443"]);
 
@@ -52,10 +48,6 @@ const BLOCKED_IPV6_PREFIXES = [
 
 // IPv4-mapped IPv6 prefix
 const IPV4_MAPPED_PREFIX = "::ffff:";
-
-// ============================================================================
-// Helpers
-// ============================================================================
 
 function ipToInt(ip: string): number {
 	return (
@@ -195,10 +187,6 @@ function isBlockedHostname(hostname: string): boolean {
 
 	return false;
 }
-
-// ============================================================================
-// Public API
-// ============================================================================
 
 /**
  * Normalize a user-provided URL input.

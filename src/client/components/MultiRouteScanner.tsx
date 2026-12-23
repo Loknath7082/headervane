@@ -1,9 +1,4 @@
-/**
- * HeaderVane — Multi-Route Scanner (Client-Side UI)
- * Batch scan 2–5 routes on the same domain via /api/scan.
- * Sequential scanning with live progress, graceful rate-limit handling,
- * and drift analysis exports.
- */
+
 
 import { useCallback, useRef, useState } from "react";
 import { performScan } from "../utils/api";
@@ -50,7 +45,6 @@ function isScanSuccess(
 	return outcome.ok === true;
 }
 
-// Type guard for failed scan outcome
 function isScanFailure(
 	outcome: RouteScanOutcome,
 ): outcome is {
@@ -62,30 +56,25 @@ function isScanFailure(
 }
 
 export function MultiRouteScanner() {
-	// Base URL
 	const [baseInput, setBaseInput] = useState("");
 	const [baseError, setBaseError] = useState<ReturnType<
 		typeof invalidUrlError
 	> | null>(null);
 	const [baseUrl, setBaseUrl] = useState<string | null>(null);
 
-	// Route paths (2-5)
 	const [routePaths, setRoutePaths] = useState<string[]>([...DEFAULT_ROUTES]);
 	const [routeErrors, setRouteErrors] = useState<string[]>([]);
 
-	// Scan state
 	const [outcomes, setOutcomes] = useState<RouteScanOutcome[]>([]);
 	const [currentScanIndex, setCurrentScanIndex] = useState(0);
 	const [isScanning, setIsScanning] = useState(false);
 	const [isCancelled, setIsCancelled] = useState(false);
 	const [summary, setSummary] = useState<MultiRouteSummary | null>(null);
 
-	// UI state
 	const [showAiPrompt, setShowAiPrompt] = useState(false);
 	const [copiedItem, setCopiedItem] = useState<string | null>(null);
 	const abortControllerRef = useRef<AbortController | null>(null);
 
-	// Validate base URL
 	const validateBaseUrl = useCallback((raw: string): string | null => {
 		const parsed = parseUserUrl(raw);
 		if (parsed === null) {
@@ -96,7 +85,6 @@ export function MultiRouteScanner() {
 		return parsed.href;
 	}, []);
 
-	// Handle base URL change
 	const handleBaseChange = useCallback(
 		(value: string) => {
 			setBaseInput(value);
@@ -110,7 +98,6 @@ export function MultiRouteScanner() {
 		[validateBaseUrl],
 	);
 
-	// Handle base URL submit
 	const handleBaseSubmit = useCallback(() => {
 		const parsed = validateBaseUrl(baseInput);
 		if (parsed) {
@@ -118,7 +105,6 @@ export function MultiRouteScanner() {
 		}
 	}, [baseInput, validateBaseUrl]);
 
-	// Update route path
 	const updateRoutePath = useCallback(
 		(index: number, value: string) => {
 			const newPaths = [...routePaths];
@@ -144,12 +130,10 @@ export function MultiRouteScanner() {
 		[routePaths, baseUrl],
 	);
 
-	// Append a blank custom route row (empty paths are ignored by validation)
 	const addCustomRoute = useCallback(() => {
 		setRoutePaths((prev) => (prev.length >= 5 ? prev : [...prev, ""]));
 	}, []);
 
-	// Remove route
 	const removeRoute = useCallback(
 		(index: number) => {
 			if (routePaths.length <= 2) return;
@@ -162,7 +146,6 @@ export function MultiRouteScanner() {
 		[routePaths, baseUrl],
 	);
 
-	// Validate all routes (with side effects - updates route paths & errors)
 	const validateRoutes = useCallback((): boolean => {
 		if (!baseUrl) {
 			setBaseError(invalidUrlError());
@@ -174,14 +157,12 @@ export function MultiRouteScanner() {
 		return errors.length === 0 && valid.length >= 2;
 	}, [baseUrl, routePaths]);
 
-	// Pure validation for render-time checks (no side effects)
 	const checkRoutesValid = useCallback((): boolean => {
 		if (!baseUrl) return false;
 		const { valid, errors } = validateRoutePaths(baseUrl, routePaths);
 		return errors.length === 0 && valid.length >= 2;
 	}, [baseUrl, routePaths]);
 
-	// Scan a single route
 	const scanRoute = useCallback(
 		async (
 			base: string,
@@ -217,7 +198,6 @@ export function MultiRouteScanner() {
 		[],
 	);
 
-	// Start scanning all routes sequentially
 	const handleScan = useCallback(async () => {
 		if (!validateRoutes()) return;
 		const currentBaseUrl = baseUrl;
@@ -228,7 +208,6 @@ export function MultiRouteScanner() {
 		setCurrentScanIndex(0);
 		abortControllerRef.current = new AbortController();
 
-		// Initialize outcomes with pending status
 		const initialOutcomes: RouteScanOutcome[] = routePaths.map((path) => ({
 			ok: false,
 			path,
@@ -242,7 +221,6 @@ export function MultiRouteScanner() {
 			if (isCancelled || abortControllerRef.current?.signal.aborted) break;
 
 			setCurrentScanIndex(i);
-			// Update current route to "scanning"
 			setOutcomes((prev) =>
 				prev.map((o, idx) => {
 					if (idx === i)
@@ -260,13 +238,10 @@ export function MultiRouteScanner() {
 			);
 			results.push(result);
 
-			// Update outcome
 			setOutcomes((prev) => prev.map((o, idx) => (idx === i ? result : o)));
 
-			// Check for rate limit - stop remaining routes
 			if (isScanFailure(result) && result.error.code === "RATE_LIMITED") {
 				setIsCancelled(true);
-				// Mark remaining as cancelled
 				setOutcomes((prev) =>
 					prev.map((o, idx) => {
 						if (idx > i && isScanFailure(o) && o.error.code === "PENDING") {
@@ -285,13 +260,11 @@ export function MultiRouteScanner() {
 			}
 		}
 
-		// Compute summary
 		const finalSummary = analyzeMultiRoute(currentBaseUrl, results);
 		setSummary(finalSummary);
 		setIsScanning(false);
 	}, [baseUrl, routePaths, validateRoutes, scanRoute, isCancelled]);
 
-	// Cancel scanning
 	const handleCancel = useCallback(() => {
 		setIsCancelled(true);
 		abortControllerRef.current?.abort();
@@ -321,12 +294,10 @@ export function MultiRouteScanner() {
 		downloadBlob(markdown, filename, "text/markdown");
 	}, [summary, baseUrl]);
 
-	// Navigate to single route in Scanner view
 	const navigateToRoute = useCallback(
 		(path: string) => {
 			if (!baseUrl) return;
 			const target = new URL(path, baseUrl).href;
-			// Emit custom event for App.tsx to handle
 			window.dispatchEvent(
 				new CustomEvent("multi-route:navigate-to-scanner", { detail: target }),
 			);
@@ -336,7 +307,6 @@ export function MultiRouteScanner() {
 
 	return (
 		<div className="pb-8" role="region" aria-label="Multi-Route Scanner">
-			{/* Header */}
 			<div className="mx-auto mb-6 max-w-4xl pt-8 sm:pt-10">
 				<div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 					<div>
@@ -379,7 +349,6 @@ export function MultiRouteScanner() {
 			</div>
 
 			<div className="mx-auto max-w-4xl space-y-6">
-				{/* Base URL + Routes Form */}
 				<section
 					className="card-3d mx-auto max-w-4xl space-y-5 rounded-2xl p-6 sm:p-7"
 					aria-labelledby="multi-route-form-heading"
@@ -388,7 +357,6 @@ export function MultiRouteScanner() {
 						Scan Configuration
 					</h3>
 
-					{/* Base URL */}
 					<div className="space-y-2">
 						<label htmlFor="multi-base-url" className="block">
 							<div className="flex items-center gap-1.5 text-sm font-medium mb-1.5">
@@ -445,7 +413,6 @@ export function MultiRouteScanner() {
 						</label>
 					</div>
 
-					{/* Route Paths */}
 					<div className="space-y-3">
 						<div className="flex items-center gap-1.5 text-sm font-medium">
 							<RouteIcon className="h-3.5 w-3.5 text-muted" />
@@ -490,7 +457,6 @@ export function MultiRouteScanner() {
 							))}
 						</div>
 
-						{/* Quick-add suggestion pills */}
 						<div className="flex flex-wrap items-center gap-1.5">
 							<span className="text-xs text-muted">Quick add:</span>
 							{QUICK_ADD_ROUTES.map((q) => {
@@ -545,7 +511,6 @@ export function MultiRouteScanner() {
 							</div>
 						)}
 
-						{/* Scan CTA */}
 						<div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-between">
 							<HoverFillButton
 								variant="solid"
@@ -600,7 +565,6 @@ export function MultiRouteScanner() {
 					</div>
 				</section>
 
-				{/* Live Progress */}
 				{isScanning && (
 					<section className="card" aria-label="Scan progress">
 						<h3 className="eyebrow mb-3">Live Progress</h3>
@@ -691,10 +655,8 @@ export function MultiRouteScanner() {
 					</section>
 				)}
 
-				{/* Results Dashboard */}
 				{summary && !isScanning && (
 					<>
-						{/* Summary Cards */}
 						<section className="card" aria-label="Scan summary">
 							<h3 className="eyebrow mb-3">Summary</h3>
 							<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -804,7 +766,6 @@ export function MultiRouteScanner() {
 							)}
 						</section>
 
-						{/* Route Matrix Table */}
 						<section className="card" aria-label="Route-by-route matrix">
 							<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
 								<h3 className="eyebrow">Route-by-Route Matrix</h3>
@@ -948,7 +909,6 @@ export function MultiRouteScanner() {
 							</div>
 						</section>
 
-						{/* Drift Alerts */}
 						{summary.driftAlerts.length > 0 && (
 							<section className="card" aria-label="Drift alerts">
 								<h3 className="eyebrow mb-3">Drift Alerts</h3>
@@ -981,7 +941,6 @@ export function MultiRouteScanner() {
 							</section>
 						)}
 
-						{/* Header Consistency Matrix (Expandable) */}
 						<details className="card">
 							<summary className="cursor-pointer flex items-center gap-2">
 								<span className="eyebrow">Header Consistency Matrix</span>
@@ -1072,7 +1031,6 @@ export function MultiRouteScanner() {
 				)}
 			</div>
 
-			{/* AI Prompt Modal */}
 			{showAiPrompt && summary && (
 				<AiPromptModal
 					prompt={buildMultiRouteAiPrompt(summary)}
@@ -1085,9 +1043,7 @@ export function MultiRouteScanner() {
 	);
 }
 
-// ============================================================================
-// Sub-components
-// ============================================================================
+
 
 interface SummaryCardProps {
 	label: string;

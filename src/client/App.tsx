@@ -75,7 +75,6 @@ function App() {
 	const bootstrappedRef = useRef(false);
 	const isPopstateRef = useRef(false);
 
-	// Client-side validation outranks a stale server error from a previous scan.
 	const error = localError ?? scanError;
 	const isHold = report !== null && report.grade === "HOLD";
 
@@ -96,7 +95,6 @@ function App() {
 		[clearError, scan],
 	);
 
-	// Handle navigation from MultiRouteScanner to Scanner
 	useEffect(() => {
 		const handleNavigate = (event: CustomEvent<string>) => {
 			const target = event.detail;
@@ -114,30 +112,24 @@ function App() {
 			);
 	}, [runScan]);
 
-	// Bootstrap: handle deep link ?url=... and initial tab from ?tab=...
 	useEffect(() => {
-		// Guarded by a ref so React StrictMode's double-invoked effect cannot fire
-		// two scans (and burn a rate-limit slot) for a single page load.
 		if (bootstrappedRef.current) return;
 		bootstrappedRef.current = true;
 
 		const deepLink = readDeepLinkTarget();
 		if (deepLink !== null) {
-			// Deep links ALWAYS open Header Scanner (even if ?tab= was set)
 			setView("scanner");
 			setTabInUrl("scanner");
 			runScan(deepLink);
 			return;
 		}
 
-		// No deep link — restore tab from ?tab= (or default to scanner)
 		const initialTab = readInitialTab();
 		if (initialTab !== "scanner") {
 			setView(initialTab);
 		}
 	}, [runScan]);
 
-	// Sync view -> URL (pushState for user clicks, replaceState for popstate)
 	useEffect(() => {
 		if (isPopstateRef.current) {
 			isPopstateRef.current = false;
@@ -146,7 +138,6 @@ function App() {
 		setTabInUrl(view);
 	}, [view]);
 
-	// Listen for browser Back/Forward (popstate)
 	useEffect(() => {
 		const handlePopstate = (event: PopStateEvent) => {
 			if (event.state?.tab && VALID_TABS.includes(event.state.tab)) {
@@ -158,10 +149,8 @@ function App() {
 		return () => window.removeEventListener("popstate", handlePopstate);
 	}, []);
 
-	// Update deep link URL when report changes (scanner tab only)
 	useEffect(() => {
 		if (report === null || typeof window === "undefined") return;
-		// Only update deep-link URL when on scanner tab to avoid fighting with tab sync
 		if (view !== "scanner") return;
 		const next = new URL(window.location.href);
 		next.searchParams.set(DEEP_LINK_PARAM, report.scannedUrl);

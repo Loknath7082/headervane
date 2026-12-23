@@ -5,10 +5,6 @@
 
 import type { CspAnalysis } from "./types";
 
-// ============================================================================
-// Constants
-// ============================================================================
-
 // Directives that control script execution
 const SCRIPT_EXECUTION_DIRECTIVES = ["script-src", "default-src"] as const;
 
@@ -22,10 +18,6 @@ const HARDENING_DIRECTIVES = [
 // Unsafe tokens that indicate decorative/weak CSP
 const UNSAFE_SCRIPT_TOKENS = ["'unsafe-inline'", "'unsafe-eval'", "*"] as const;
 const UNSAFE_STYLE_TOKENS = ["'unsafe-inline'", "*"] as const;
-
-// ============================================================================
-// Helpers
-// ============================================================================
 
 /**
  * Parse a CSP header value into directive map
@@ -55,18 +47,12 @@ function parseCspHeader(headerValue: string): Record<string, string[]> {
 	return directives;
 }
 
-/**
- * Check if directive values contain unsafe tokens for script execution
- */
 function hasUnsafeScriptTokens(values: string[]): boolean {
 	return values.some((v) =>
 		UNSAFE_SCRIPT_TOKENS.includes(v as (typeof UNSAFE_SCRIPT_TOKENS)[number]),
 	);
 }
 
-/**
- * Check if directive values contain unsafe tokens for style
- */
 function hasUnsafeStyleTokens(values: string[]): boolean {
 	return values.some((v) =>
 		UNSAFE_STYLE_TOKENS.includes(v as (typeof UNSAFE_STYLE_TOKENS)[number]),
@@ -117,10 +103,6 @@ function hasRestrictiveDirective(
 			v.match(/^https?:\/\/[^/]+\/?$/), // specific origin
 	);
 }
-
-// ============================================================================
-// Public API
-// ============================================================================
 
 interface ParsedCsp {
 	directives: Record<string, string[]>;

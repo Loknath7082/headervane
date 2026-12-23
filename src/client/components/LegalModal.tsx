@@ -72,7 +72,6 @@ export function LegalModal({ doc, onClose }: LegalModalProps) {
 			aria-describedby="legal-summary"
 			onClose={onClose}
 			onCancel={(event) => {
-				// Let state drive the close so every dismissal path stays in sync.
 				event.preventDefault();
 				onClose();
 			}}

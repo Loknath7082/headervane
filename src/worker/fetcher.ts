@@ -7,20 +7,12 @@
 import { normalizeTargetUrl, validateUrlForSsrf } from "./ssrf";
 import type { RedirectHop, SafeFetchResult } from "./types";
 
-// ============================================================================
-// Constants
-// ============================================================================
-
 const MAX_REDIRECT_HOPS = 6;
 const MAX_HTML_READ_BYTES = 65536; // 64KB
 const FETCH_TIMEOUT_MS = 8000;
 const USER_AGENT = "HeaderVane/1.0 (+security-header-debugger)";
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
-
-// ============================================================================
-// Helpers
-// ============================================================================
 
 function headersToArray(headers: Headers): Array<[string, string]> {
 	const result: Array<[string, string]> = [];
@@ -165,10 +157,6 @@ async function readHtmlHeadSnippet(
 	return combinedText;
 }
 
-// ============================================================================
-// Public API
-// ============================================================================
-
 export interface FetchOptions {
 	fetchImpl?: typeof fetch;
 	timeoutMs?: number;
@@ -242,19 +230,10 @@ export async function fetchTargetSafely(
 
 				// Resolve and validate redirect target
 				const redirectUrl = resolveLocation(currentUrl, location);
-				if (process.env.NODE_ENV === "test") {
-					console.log("[DEBUG fetcher] Redirect to:", redirectUrl);
-				}
 				const redirectValidation = validateUrlForSsrf(redirectUrl);
-				if (process.env.NODE_ENV === "test") {
-					console.log("[DEBUG fetcher] SSRF validation:", redirectValidation);
-				}
 
 				if (!redirectValidation.ok) {
 					// SSRF blocked on redirect
-					if (process.env.NODE_ENV === "test") {
-						console.log("[DEBUG fetcher] SSRF blocked, returning error");
-					}
 					return createErrorResult("SSRF_BLOCKED", startTime, hops);
 				}
 

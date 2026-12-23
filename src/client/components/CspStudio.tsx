@@ -1,8 +1,4 @@
-/**
- * HeaderVane — CSP Studio (Combined View)
- * Integrates CSP Builder + Console Violation Patcher
- * Communicates via custom events for patch application
- */
+
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type CspPolicy, createInitialPolicy } from "../utils/cspBuilder";

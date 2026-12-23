@@ -16,10 +16,6 @@ import type {
 	WafDetection,
 } from "./types";
 
-// ============================================================================
-// Constants
-// ============================================================================
-
 const GRADE_THRESHOLDS = [
 	{ min: 95, grade: "A+" as const },
 	{ min: 85, grade: "A" as const },
@@ -64,10 +60,6 @@ const PROXY_CLUE_HEADERS = [
 	"x-azure-ref",
 	"x-fastly-request-id",
 ];
-
-// ============================================================================
-// Helpers
-// ============================================================================
 
 function getHeaderValue(
 	headers: Array<[string, string]>,
@@ -207,10 +199,6 @@ function generateSafeNextStep(
 	return "Excellent security posture. Monitor for header drift on deployments.";
 }
 
-// ============================================================================
-// Public API
-// ============================================================================
-
 /**
  * Main scoring function - analyzes fetch result and produces complete ScanReport
  */
@@ -253,9 +241,7 @@ export function analyzeAndScore(fetchResult: SafeFetchResult): ScanReport {
 		});
 	};
 
-	// ============================================================================
 	// WAF Detection
-	// ============================================================================
 	const waf: WafDetection = {
 		detected: false,
 		provider: null,
@@ -283,9 +269,7 @@ export function analyzeAndScore(fetchResult: SafeFetchResult): ScanReport {
 		waf.status = finalStatus;
 	}
 
-	// ============================================================================
 	// Critical Security (85 pts)
-	// ============================================================================
 
 	let criticalScore = 0;
 
@@ -532,9 +516,7 @@ export function analyzeAndScore(fetchResult: SafeFetchResult): ScanReport {
 			(cookieIssues.length > 0 ? cookieIssues.join("; ") : "All secure"),
 	);
 
-	// ============================================================================
 	// Hardening Bonus (15 pts)
-	// ============================================================================
 
 	let hardeningScore = 0;
 
@@ -641,9 +623,7 @@ export function analyzeAndScore(fetchResult: SafeFetchResult): ScanReport {
 		);
 	}
 
-	// ============================================================================
 	// Special Penalties
-	// ============================================================================
 
 	let penalties = 0;
 
@@ -750,9 +730,7 @@ export function analyzeAndScore(fetchResult: SafeFetchResult): ScanReport {
 		}
 	}
 
-	// ============================================================================
 	// Fingerprinting & Recon
-	// ============================================================================
 
 	const infoLeaks: Array<{ header: string; value: string }> = [];
 	const proxyClues: Array<{ header: string; value: string }> = [];
@@ -799,9 +777,7 @@ export function analyzeAndScore(fetchResult: SafeFetchResult): ScanReport {
 		corsWarning,
 	};
 
-	// ============================================================================
 	// Final Score Calculation
-	// ============================================================================
 
 	let finalScore = criticalScore + hardeningScore - penalties;
 	finalScore = Math.max(0, Math.min(100, finalScore)); // Clamp 0-100

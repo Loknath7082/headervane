@@ -58,7 +58,6 @@ export function AppHeader({
 	const headerRef = useRef<HTMLElement>(null);
 	const toggleRef = useRef<HTMLButtonElement>(null);
 
-	// Escape closes the mobile panel and returns focus to the toggle.
 	useEffect(() => {
 		if (!mobileOpen) return;
 
@@ -85,7 +84,6 @@ export function AppHeader({
 		};
 	}, [mobileOpen]);
 
-	// A collapsed panel must never linger after the viewport grows to desktop.
 	useEffect(() => {
 		const query = window.matchMedia("(min-width: 1024px)");
 		const handleChange = () => {
@@ -95,7 +93,6 @@ export function AppHeader({
 		return () => query.removeEventListener("change", handleChange);
 	}, []);
 
-	// Any view change (header, footer, deep link) closes the mobile panel.
 	useEffect(() => {
 		setMobileOpen(false);
 	}, [view]);
@@ -124,7 +121,6 @@ export function AppHeader({
 					</span>
 				</a>
 
-				{/* Center — desktop tab row */}
 				<nav
 					aria-label="App view"
 					className="hidden items-center justify-center gap-1 lg:flex"
@@ -147,7 +143,6 @@ export function AppHeader({
 					})}
 				</nav>
 
-				{/* Right — theme toggle, rubric pill, mobile menu trigger */}
 				<div className="ml-auto flex shrink-0 items-center justify-end gap-1.5 lg:ml-0 lg:justify-self-end">
 					<button
 						type="button"
@@ -199,7 +194,6 @@ export function AppHeader({
 				</div>
 			</div>
 
-			{/* Mobile — stacked full-width nav items */}
 			{mobileOpen ? (
 				<div
 					id={MOBILE_NAV_ID}

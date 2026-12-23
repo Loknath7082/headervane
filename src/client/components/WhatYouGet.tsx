@@ -1,8 +1,3 @@
-/**
- * "What You Get" proof cards shown on the Home / Header Scanner view before
- * a scan result is displayed. Three tactile cards explain the live edge audit,
- * stack-ready fix configs, and before/after grade verification.
- */
 export function WhatYouGet() {
 	return (
 		<section
@@ -27,7 +22,6 @@ export function WhatYouGet() {
 			</div>
 
 			<div className="grid gap-6 lg:grid-cols-3">
-				{/* 01 — Live Edge */}
 				<article className="card-3d card-3d-interactive flex min-w-0 flex-col rounded-2xl p-6">
 					<div className="flex items-center justify-between gap-3">
 						<span className="metric text-xs font-semibold tracking-[0.08em] text-muted">
@@ -77,7 +71,6 @@ export function WhatYouGet() {
 					</div>
 				</article>
 
-				{/* 02 — 6 Stacks */}
 				<article className="card-3d card-3d-interactive flex min-w-0 flex-col rounded-2xl p-6">
 					<div className="flex items-center justify-between gap-3">
 						<span className="metric text-xs font-semibold tracking-[0.08em] text-muted">
@@ -120,7 +113,6 @@ export function WhatYouGet() {
 					</div>
 				</article>
 
-				{/* 03 — Safe Rollout */}
 				<article className="card-3d card-3d-interactive flex min-w-0 flex-col rounded-2xl p-6">
 					<div className="flex items-center justify-between gap-3">
 						<span className="metric text-xs font-semibold tracking-[0.08em] text-muted">

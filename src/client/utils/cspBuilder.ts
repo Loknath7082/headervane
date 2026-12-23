@@ -1,12 +1,6 @@
 /**
- * HeaderVane — Interactive Safe CSP Builder (Pure Utilities)
- * 100% client-side, zero network calls.
- * Strict baseline + 6 curated presets + custom origin editor + strength meter.
+ * Interactive CSP builder — strict baseline, curated presets, custom origins, strength meter.
  */
-
-// ============================================================================
-// Types
-// ============================================================================
 
 /** CSP directive names we manage */
 export type CspDirective =
@@ -61,10 +55,6 @@ export const DIRECTIVE_GROUPS: Record<string, CspDirective[]> = {
 	Hardening: ["default-src", "object-src"],
 };
 
-// ============================================================================
-// Strict Baseline (immutable foundation)
-// ============================================================================
-
 const STRICT_BASELINE: Readonly<Record<CspDirective, readonly string[]>> = {
 	"default-src": ["'self'"],
 	"script-src": ["'self'"],
@@ -78,10 +68,6 @@ const STRICT_BASELINE: Readonly<Record<CspDirective, readonly string[]>> = {
 	"frame-ancestors": ["'none'"],
 	"form-action": ["'self'"],
 };
-
-// ============================================================================
-// 6 Curated Presets (v1.2 — Last Verified: Dec 2026)
-// ============================================================================
 
 export const CSP_PRESETS: readonly CspPreset[] = [
 	{
@@ -223,10 +209,6 @@ export const CSP_PRESETS: readonly CspPreset[] = [
 	},
 ];
 
-// ============================================================================
-// Initial State
-// ============================================================================
-
 export function createInitialPolicy(): CspPolicy {
 	const directives = new Map<CspDirective, Set<string>>();
 	for (const [dir, values] of Object.entries(STRICT_BASELINE)) {
@@ -239,10 +221,6 @@ export function createInitialPolicy(): CspPolicy {
 		mode: "report-only",
 	};
 }
-
-// ============================================================================
-// Preset Operations
-// ============================================================================
 
 export function applyPreset(
 	policy: CspPolicy,
@@ -321,10 +299,6 @@ function clonePolicy(policy: CspPolicy): CspPolicy {
 		mode: policy.mode,
 	};
 }
-
-// ============================================================================
-// Custom Origin Operations
-// ============================================================================
 
 /** Validation result for a custom origin */
 export interface OriginValidation {
@@ -453,10 +427,6 @@ export function removeCustomOrigin(
 	return newPolicy;
 }
 
-// ============================================================================
-// CSP String Serialization
-// ============================================================================
-
 export function serializeCsp(policy: CspPolicy): string {
 	const parts: string[] = [];
 	const directiveOrder: CspDirective[] = [
@@ -489,10 +459,6 @@ export function getHeaderName(policy: CspPolicy): string {
 		? "Content-Security-Policy-Report-Only"
 		: "Content-Security-Policy";
 }
-
-// ============================================================================
-// Live Strength Meter
-// ============================================================================
 
 export function evaluateStrength(policy: CspPolicy): CspStrength {
 	const reasons: string[] = [];
@@ -595,10 +561,6 @@ export function evaluateStrength(policy: CspPolicy): CspStrength {
 	}
 }
 
-// ============================================================================
-// Utility: Get origins for a directive (for UI display)
-// ============================================================================
-
 export function getOriginsForDirective(
 	policy: CspPolicy,
 	directive: CspDirective,
@@ -635,3 +597,5 @@ export function getOriginsForDirective(
 
 	return results;
 }
+
+

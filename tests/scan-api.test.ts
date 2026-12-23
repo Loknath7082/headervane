@@ -25,9 +25,7 @@ interface MockResponse {
 function createMockFetch(responses: MockResponse[]) {
 	let callIndex = 0;
 
-	return vi.fn(async (input: string | URL | Request, _init?: RequestInit) => {
-		const url = input instanceof Request ? input.url : input.toString();
-		console.log("[DEBUG mockFetch] callIndex:", callIndex, "url:", url);
+	return vi.fn(async (_input: string | URL | Request, _init?: RequestInit) => {
 		const response = responses[callIndex] ?? responses[responses.length - 1];
 		callIndex++;
 

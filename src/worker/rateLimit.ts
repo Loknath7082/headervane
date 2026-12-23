@@ -6,11 +6,8 @@
 
 import type { RateLimitResult } from "./types";
 
-// ============================================================================
 // In-memory store (per Workers isolate)
 // In production, this would use Cloudflare KV or Durable Objects for cross-isolate sync
-// ============================================================================
-
 interface RateLimitEntry {
 	count: number;
 	windowStart: number;
@@ -20,10 +17,6 @@ interface RateLimitEntry {
 const rateLimitStore = new Map<string, RateLimitEntry>();
 let salt: Uint8Array | null = null;
 const MAX_STORE_SIZE = 5000;
-
-// ============================================================================
-// Helpers
-// ============================================================================
 
 async function getOrCreateSalt(env?: {
 	RATE_LIMIT_SALT?: string;
@@ -91,10 +84,6 @@ function pruneExpiredEntries(now: number): void {
 	}
 }
 
-// ============================================================================
-// Public API
-// ============================================================================
-
 export interface RateLimitOptions {
 	limit?: number;
 	windowMs?: number;
@@ -118,24 +107,6 @@ export async function checkRateLimit(
 
 	let entry = rateLimitStore.get(hashedKey);
 
-	// Debug logging for tests
-	if (process.env.NODE_ENV === "test") {
-		console.log(
-			"[DEBUG rateLimit] clientKey:",
-			clientKey,
-			"hashedKey:",
-			hashedKey,
-			"entry:",
-			entry,
-			"limit:",
-			limit,
-			"windowMs:",
-			windowMs,
-			"now:",
-			now,
-		);
-	}
-
 	if (!entry || entry.windowStart + windowMs <= now) {
 		// New window
 		entry = {
@@ -157,15 +128,6 @@ export async function checkRateLimit(
 
 	const allowed = entry.count <= limit;
 	const remaining = Math.max(0, limit - entry.count);
-
-	if (process.env.NODE_ENV === "test") {
-		console.log(
-			"[DEBUG rateLimit] After increment: count:",
-			entry.count,
-			"allowed:",
-			allowed,
-		);
-	}
 
 	return {
 		allowed,

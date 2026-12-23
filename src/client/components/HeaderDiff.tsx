@@ -1,8 +1,4 @@
-/**
- * HeaderVane — Header Diff / Drift Comparator (Client-Side UI)
- * Side-by-side comparison of two scan targets (e.g., Production vs Staging).
- * 100% client-side, reuses existing /api/scan endpoint.
- */
+
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { performScan, type ScanOutcome } from "../utils/api";
@@ -35,7 +31,6 @@ import {
 } from "./Icons";
 
 export function HeaderDiff() {
-	// Target A (Baseline / Production)
 	const [inputA, setInputA] = useState("");
 	const [reportA, setReportA] = useState<ScanOutcome | null>(null);
 	const [isLoadingA, setIsLoadingA] = useState(false);
@@ -43,7 +38,6 @@ export function HeaderDiff() {
 		typeof invalidUrlError
 	> | null>(null);
 
-	// Target B (Compare / Staging)
 	const [inputB, setInputB] = useState("");
 	const [reportB, setReportB] = useState<ScanOutcome | null>(null);
 	const [isLoadingB, setIsLoadingB] = useState(false);
@@ -51,11 +45,9 @@ export function HeaderDiff() {
 		typeof invalidUrlError
 	> | null>(null);
 
-	// Diff result
 	const [diffResult, setDiffResult] = useState<HeaderDiffResult | null>(null);
 	const [isDiffComputing, setIsDiffComputing] = useState(false);
 
-	// UI state
 	const [filter, setFilter] = useState<
 		"all" | "drift" | "regressions" | "improvements" | "matching"
 	>("drift");
@@ -72,7 +64,6 @@ export function HeaderDiff() {
 	const abortControllerRefA = useRef<AbortController | null>(null);
 	const abortControllerRefB = useRef<AbortController | null>(null);
 
-	// Scan Target A
 	const handleScanA = useCallback(async (rawInput: string) => {
 		const parsed = parseUserUrl(rawInput);
 		if (parsed === null) {
@@ -93,7 +84,6 @@ export function HeaderDiff() {
 		setIsLoadingA(false);
 	}, []);
 
-	// Scan Target B
 	const handleScanB = useCallback(async (rawInput: string) => {
 		const parsed = parseUserUrl(rawInput);
 		if (parsed === null) {
@@ -127,11 +117,6 @@ export function HeaderDiff() {
 		setDiffResult(null);
 	}, [inputA, inputB, reportA, reportB, localErrorA, localErrorB]);
 
-	// Compare targets - compute diff. Scans both targets first if reports
-	// aren't already loaded, then computes the diff. Auto-compare (the
-	// useEffect below) still runs when both reports are already available.
-	// The button is enabled whenever both inputs contain non-empty valid URLs
-	// and nothing is scanning or computing (Fix: Compare Targets disabled deadlock).
 	const handleCompare = useCallback(async () => {
 		const parsedA = parseUserUrl(inputA);
 		const parsedB = parseUserUrl(inputB);
@@ -140,7 +125,6 @@ export function HeaderDiff() {
 
 		setIsDiffComputing(true);
 		try {
-			// Use existing reports if available; otherwise scan both targets.
 			const outcomeA = reportA?.ok ? reportA : await performScan(parsedA.href);
 			const outcomeB = reportB?.ok ? reportB : await performScan(parsedB.href);
 
@@ -153,7 +137,6 @@ export function HeaderDiff() {
 			setReportA(outcomeA);
 			setReportB(outcomeB);
 
-			// Small delay to show loading state
 			await new Promise((r) => setTimeout(r, 50));
 			const diff = computeHeaderDiff(outcomeA.report, outcomeB.report);
 			setDiffResult(diff);
@@ -170,14 +153,12 @@ export function HeaderDiff() {
 		isDiffComputing,
 	]);
 
-	// Auto-compare when both reports are ready
 	useEffect(() => {
 		if (reportA?.ok && reportB?.ok && !diffResult) {
 			handleCompare();
 		}
 	}, [reportA, reportB, diffResult, handleCompare]);
 
-	// Rescan handlers
 	const handleRescanA = useCallback(() => {
 		handleScanA(
 			inputA.trim() || (reportA?.ok ? reportA.report.scannedUrl : ""),
@@ -190,7 +171,6 @@ export function HeaderDiff() {
 		);
 	}, [inputB, reportB, handleScanB]);
 
-	// Export handlers
 	const handleCopyAiPrompt = useCallback(async () => {
 		if (!diffResult) return;
 		const prompt = buildDiffAiPrompt(diffResult, {
@@ -212,7 +192,6 @@ export function HeaderDiff() {
 		downloadBlob(markdown, filename, "text/markdown");
 	}, [diffResult]);
 
-	// Filter pills
 	const FILTERS = [
 		{ value: "all", label: "All", icon: null },
 		{ value: "drift", label: "Drift Only", icon: FilterIcon },
@@ -226,7 +205,6 @@ export function HeaderDiff() {
 
 	return (
 		<div className="pb-8" role="region" aria-label="Header Diff">
-			{/* Header */}
 			<div className="mx-auto mb-6 max-w-4xl pt-8 sm:pt-10">
 				<div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 					<div>
@@ -266,7 +244,6 @@ export function HeaderDiff() {
 			</div>
 
 			<div className="mx-auto max-w-4xl space-y-6">
-				{/* Dual Target Input Form */}
 				<section
 					className="card-3d mx-auto max-w-4xl space-y-5 rounded-2xl p-6 sm:p-7"
 					aria-labelledby="targets-heading"
@@ -276,7 +253,6 @@ export function HeaderDiff() {
 					</h3>
 
 					<div className="grid items-end gap-4 md:grid-cols-[1fr_auto_1fr]">
-						{/* Target A */}
 						<TargetInput
 							label="Target A (Baseline / Production)"
 							badge="A"
@@ -303,7 +279,6 @@ export function HeaderDiff() {
 							<span className="sr-only">Swap A ↔ B</span>
 						</button>
 
-						{/* Target B */}
 						<TargetInput
 							label="Target B (Compare / Staging)"
 							badge="B"
@@ -318,7 +293,6 @@ export function HeaderDiff() {
 						/>
 					</div>
 
-					{/* Compare CTA */}
 					<div className="flex justify-center pt-2">
 						<HoverFillButton
 							variant="solid"
@@ -361,7 +335,6 @@ export function HeaderDiff() {
 						</HoverFillButton>
 					</div>
 
-					{/* Per-target error messages */}
 					{(localErrorA || (reportA && !reportA.ok)) && (
 						<TargetError
 							error={
@@ -382,13 +355,10 @@ export function HeaderDiff() {
 					)}
 				</section>
 
-				{/* Diff Results */}
 				{diffResult && (
 					<>
-						{/* Executive Delta Summary */}
 						<ExecutiveSummary diff={diffResult} />
 
-						{/* WAF Hold Banner */}
 						{(isHoldA || isHoldB) && reportA?.ok && reportB?.ok && (
 							<WafHoldBanner
 								baselineHold={isHoldA}
@@ -398,7 +368,6 @@ export function HeaderDiff() {
 							/>
 						)}
 
-						{/* Filterable Drift Breakdown */}
 						<DriftBreakdown
 							diff={diffResult}
 							filter={filter}
@@ -406,13 +375,11 @@ export function HeaderDiff() {
 							filters={FILTERS}
 						/>
 
-						{/* CSP Directive Diff */}
 						<CspDirectiveDiffSection diff={diffResult} />
 					</>
 				)}
 			</div>
 
-			{/* AI Prompt Modal */}
 			{showAiPrompt && diffResult && (
 				<AiPromptModal
 					diff={diffResult}
@@ -431,9 +398,7 @@ export function HeaderDiff() {
 	);
 }
 
-// ============================================================================
-// Sub-components
-// ============================================================================
+
 
 interface TargetInputProps {
 	label: string;

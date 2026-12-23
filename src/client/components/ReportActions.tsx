@@ -76,7 +76,6 @@ export function ReportActions({ report }: ReportActionsProps) {
 			role="group"
 			aria-label="Report actions"
 		>
-			{/* Copy for AI / Agent */}
 			<button
 				type="button"
 				className="btn btn-primary btn-sm"
@@ -89,7 +88,6 @@ export function ReportActions({ report }: ReportActionsProps) {
 				<span className="sm:hidden">AI Prompt</span>
 			</button>
 
-			{/* Export VAPT Markdown */}
 			<button
 				type="button"
 				className="btn btn-secondary btn-sm"
@@ -102,7 +100,6 @@ export function ReportActions({ report }: ReportActionsProps) {
 				<span className="sm:hidden">.md</span>
 			</button>
 
-			{/* Export JSON */}
 			<button
 				type="button"
 				className="btn btn-secondary btn-sm"
@@ -113,7 +110,6 @@ export function ReportActions({ report }: ReportActionsProps) {
 				<span className="hidden sm:inline">JSON</span>
 			</button>
 
-			{/* Copy Share Link */}
 			<button
 				type="button"
 				className="btn btn-secondary btn-sm"
@@ -134,14 +130,12 @@ export function ReportActions({ report }: ReportActionsProps) {
 				</span>
 			)}
 
-			{/* HOLD notice */}
 			{isHold && (
 				<span className="badge badge-warn ml-auto" aria-live="polite">
 					Grading on hold — WAF challenge
 				</span>
 			)}
 
-			{/* AI Prompt Modal */}
 			{showAiPrompt && (
 				<AiPromptModal
 					report={report}

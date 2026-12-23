@@ -1,14 +1,8 @@
 /**
- * HeaderVane — Multi-Route Scanner Pure Utilities
- * 100% client-side, reuses existing /api/scan endpoint.
- * No backend changes required.
+ * Multi-route scanner utilities — client-side only, reuses /api/scan endpoint.
  */
 
 import type { ScanReport } from "../../worker/types";
-
-// ============================================================================
-// Types
-// ============================================================================
 
 /** Individual route scan result (success or error) */
 export type RouteScanOutcome =
@@ -179,10 +173,6 @@ export const QUICK_ADD_ROUTES = [
 
 /** Default pre-filled routes */
 export const DEFAULT_ROUTES = ["/", "/login", "/api/health"] as const;
-
-// ============================================================================
-// Header Analysis Helpers
-// ============================================================================
 
 /** Extract header value from rawHeaders array */
 function getHeaderValue(report: ScanReport, headerName: string): string | null {
@@ -373,10 +363,6 @@ function getHeaderStatus(
 
 	return "pass";
 }
-
-// ============================================================================
-// Route Drift & Summary Engine
-// ============================================================================
 
 /** Build header consistency matrix across all successful routes */
 export function buildHeaderConsistencyMatrix(
@@ -595,10 +581,6 @@ export function analyzeMultiRoute(
 		scannedAt: new Date().toISOString(),
 	};
 }
-
-// ============================================================================
-// Exporters
-// ============================================================================
 
 /** Build structured AI prompt for multi-route drift */
 export function buildMultiRouteAiPrompt(summary: MultiRouteSummary): string {

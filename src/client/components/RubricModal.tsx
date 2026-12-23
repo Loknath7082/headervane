@@ -59,7 +59,6 @@ export function RubricModal({ open, onClose }: RubricModalProps) {
 			aria-labelledby="rubric-title"
 			onClose={onClose}
 			onCancel={(event) => {
-				// Let state drive the close so every dismissal path stays in sync.
 				event.preventDefault();
 				onClose();
 			}}
