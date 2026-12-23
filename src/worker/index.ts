@@ -31,7 +31,7 @@ app.use('*', secureHeaders({
   strictTransportSecurity: 'max-age=31536000; includeSubDomains; preload',
   xFrameOptions: 'DENY',
   xContentTypeOptions: 'nosniff',
-  referrerPolicy: 'strict-origin-when-cross-origin',
+  referrerPolicy: 'no-referrer',
   permissionsPolicy: {
     camera: [],
     microphone: [],
@@ -43,9 +43,23 @@ app.use('*', secureHeaders({
   crossOriginResourcePolicy: 'same-origin'
 }));
 
-// CORS for API routes (same-origin in production, but allow for local dev)
+// CORS for API routes - restrict to known origins, allow local dev
+const ALLOWED_ORIGINS = [
+  'https://headervane.loklabs.workers.dev',
+  'http://localhost:5173',  // Vite dev server
+  'http://localhost:3000',  // Alternative dev port
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:3000',
+];
+
 app.use('/api/*', cors({
-  origin: '*',
+  origin: (origin) => {
+    if (!origin) return origin; // Same-origin or non-browser
+    if (ALLOWED_ORIGINS.includes(origin)) return origin;
+    // Allow any localhost/127.0.0.1 port for local dev flexibility
+    if (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) return origin;
+    return null; // Reject
+  },
   allowHeaders: ['Content-Type'],
   allowMethods: ['GET', 'POST', 'OPTIONS'],
   maxAge: 86400
@@ -66,13 +80,21 @@ const ScanQuerySchema = z.object({
 // Rate Limit Helper
 // ============================================================================
 function getClientIp(c: AppContext): string {
-  // Cloudflare provides CF-Connecting-IP header
-  const ip = c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For')?.split(',')[0]?.trim() || 'unknown';
-  // Debug logging for tests
-  if (process.env.NODE_ENV === 'test') {
-    console.log('[DEBUG getClientIp] Extracted IP:', ip, 'Headers:', Object.fromEntries(c.req.raw.headers.entries()));
+  // Cloudflare provides CF-Connecting-IP header (trusted, set by edge)
+  // In production, ONLY trust CF-Connecting-IP. X-Forwarded-For is spoofable.
+  // In local dev/test, fall back to 'unknown' (localhost) for testing.
+  const cfIp = c.req.header('CF-Connecting-IP');
+  if (cfIp) return cfIp;
+
+  const isLocalDev = process.env.NODE_ENV !== 'production';
+  if (isLocalDev) {
+    const forwarded = c.req.header('X-Forwarded-For')?.split(',')[0]?.trim();
+    if (forwarded) return forwarded;
+    return 'unknown';
   }
-  return ip;
+
+  // Production without CF-Connecting-IP: treat as unknown
+  return 'unknown';
 }
 
 async function enforceRateLimit(c: AppContext): Promise<{ allowed: boolean; remaining: number; resetAt: number } | null> {
@@ -85,7 +107,11 @@ async function enforceRateLimit(c: AppContext): Promise<{ allowed: boolean; rema
     console.log('[DEBUG enforceRateLimit] RATE_LIMIT_MAX_REQUESTS:', c.env.RATE_LIMIT_MAX_REQUESTS, 'RATE_LIMIT_WINDOW_MS:', c.env.RATE_LIMIT_WINDOW_MS, 'maxRequests:', maxRequests, 'windowMs:', windowMs);
   }
 
-  const result = await checkRateLimit(clientIp, { limit: maxRequests, windowMs });
+  const result = await checkRateLimit(clientIp, { 
+  limit: maxRequests, 
+  windowMs, 
+  env: c.env.RATE_LIMIT_SALT ? { RATE_LIMIT_SALT: c.env.RATE_LIMIT_SALT } : undefined 
+});
 
   // Set rate limit headers
   c.header('X-RateLimit-Limit', maxRequests.toString());

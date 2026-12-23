@@ -25,16 +25,29 @@ const MAX_STORE_SIZE = 5000;
 // Helpers
 // ============================================================================
 
-async function getOrCreateSalt(): Promise<Uint8Array> {
+async function getOrCreateSalt(env?: { RATE_LIMIT_SALT?: string }): Promise<Uint8Array> {
   if (salt) return salt;
+  
+  // Support deterministic salt from env for testing/production consistency
+  if (env?.RATE_LIMIT_SALT) {
+    // Convert hex string to Uint8Array
+    const hex = env.RATE_LIMIT_SALT.replace(/^0x/, '');
+    if (hex.length === 64) { // 32 bytes = 64 hex chars
+      salt = new Uint8Array(32);
+      for (let i = 0; i < 32; i++) {
+        salt[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+      }
+      return salt;
+    }
+  }
   
   // Generate a random 32-byte salt per isolate
   salt = crypto.getRandomValues(new Uint8Array(32));
   return salt;
 }
 
-async function hashKey(key: string): Promise<string> {
-  const saltBytes = await getOrCreateSalt();
+async function hashKey(key: string, env?: { RATE_LIMIT_SALT?: string }): Promise<string> {
+  const saltBytes = await getOrCreateSalt(env);
   const encoder = new TextEncoder();
   const keyBytes = encoder.encode(key);
   
@@ -79,13 +92,14 @@ function pruneExpiredEntries(now: number): void {
 export interface RateLimitOptions {
   limit?: number;
   windowMs?: number;
+  env?: { RATE_LIMIT_SALT?: string } | undefined;
 }
 
 export async function checkRateLimit(
   clientKey: string,
   options: RateLimitOptions = {}
 ): Promise<RateLimitResult> {
-  const { limit = 30, windowMs = 15 * 60 * 1000 } = options;
+  const { limit = 30, windowMs = 15 * 60 * 1000, env } = options;
   const now = Date.now();
   
   // Prune expired entries periodically
@@ -94,7 +108,7 @@ export async function checkRateLimit(
   }
   
   // Hash the client key (IP) - never store plaintext
-  const hashedKey = await hashKey(clientKey);
+  const hashedKey = await hashKey(clientKey, env);
   
   let entry = rateLimitStore.get(hashedKey);
   

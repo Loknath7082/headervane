@@ -95,14 +95,17 @@ function hasRestrictiveDirective(
   if (!values || values.length === 0) return false;
 
   // Check for 'none' or specific origins (not '*', not unsafe)
+  // For script execution directives, data: and blob: are NOT restrictive
+  // as they can bypass CSP via data: URI injection
+  const isScriptDirective = directive === 'script-src' || directive === 'default-src';
+
   return values.some(
     (v) =>
       v === "'none'" ||
       v.startsWith("'self'") ||
       v.startsWith('https:') ||
       v.startsWith('http:') ||
-      v.startsWith('data:') ||
-      v.startsWith('blob:') ||
+      (!isScriptDirective && (v.startsWith('data:') || v.startsWith('blob:'))) ||
       v.startsWith('filesystem:') ||
       v.startsWith('mediastream:') ||
       v.match(/^https?:\/\/[^/]+\/?$/) // specific origin

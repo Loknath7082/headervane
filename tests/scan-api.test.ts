@@ -513,7 +513,7 @@ describe('/api/scan — HeaderVane Self-Hardening A+ Check', () => {
     expect(xcto).toBe('nosniff');
 
     const rp = res.headers.get('Referrer-Policy');
-    expect(rp).toBe('strict-origin-when-cross-origin');
+    expect(rp).toBe('no-referrer');
 
     const pp = res.headers.get('Permissions-Policy');
     expect(pp).toBeDefined();
@@ -545,7 +545,7 @@ describe('/api/scan — HeaderVane Self-Hardening A+ Check', () => {
       ['strict-transport-security', 'max-age=31536000; includeSubDomains; preload'],
       ['x-frame-options', 'DENY'],
       ['x-content-type-options', 'nosniff'],
-      ['referrer-policy', 'strict-origin-when-cross-origin'],
+      ['referrer-policy', 'no-referrer'],
       ['permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=()'],
       ['cross-origin-opener-policy', 'same-origin'],
       ['cross-origin-resource-policy', 'same-origin'],
@@ -630,7 +630,7 @@ describe('/ (root) — HTML Asset Response via ASSETS.fetch A+ Check', () => {
     expect(xcto).toBe('nosniff');
 
     const rp = res.headers.get('Referrer-Policy');
-    expect(rp).toBe('strict-origin-when-cross-origin');
+    expect(rp).toBe('no-referrer');
 
     const pp = res.headers.get('Permissions-Policy');
     expect(pp).toBeDefined();
@@ -775,5 +775,110 @@ describe('/api/scan — Zero-Log Privacy', () => {
     // Only the report with analysis results
     expect(json.report.rawHeaders).toBeDefined();
     // rawHeaders is part of the report for the user, not logged
+  });
+});
+
+describe('/api/scan — IP Spoofing Protection', () => {
+  beforeEach(() => {
+    clearRateLimitStore();
+  });
+
+  it('ignores X-Forwarded-For in production (only trusts CF-Connecting-IP)', async () => {
+    // In production (NODE_ENV=production), only CF-Connecting-IP should be trusted
+    // X-Forwarded-For is spoofable. Without CF-Connecting-IP, all requests get 'unknown' key.
+    const originalEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+
+    try {
+      const mockFetch = createMockFetch([
+        htmlResponse('<html><head><title>Test</title></head><body>Test</body></html>', {
+          'content-security-policy': "default-src 'self'",
+        }),
+        htmlResponse('<html><head><title>Test</title></head><body>Test</body></html>', {
+          'content-security-policy': "default-src 'self'",
+        }),
+      ]);
+
+      const env = createTestEnv({ RATE_LIMIT_MAX_REQUESTS: '1', RATE_LIMIT_WINDOW_MS: '60000' }, mockFetch);
+
+      // First request with spoofed X-Forwarded-For
+      const req1 = new Request('http://localhost/api/scan', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Forwarded-For': '1.2.3.4',
+        },
+        body: JSON.stringify({ url: 'https://example.com' }),
+      });
+      const res1 = await app.request(req1, undefined, env);
+      expect(res1.status).toBe(200);
+      expect(res1.headers.get('X-RateLimit-Remaining')).toBe('0');
+
+      // Second request with DIFFERENT spoofed X-Forwarded-For
+      // In production, both should use 'unknown' key, so second should be rate limited
+      const req2 = new Request('http://localhost/api/scan', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Forwarded-For': '5.6.7.8',
+        },
+        body: JSON.stringify({ url: 'https://example.com' }),
+      });
+      const res2 = await app.request(req2, undefined, env);
+      // Both use 'unknown' key, so second request should be rate limited (limit=1)
+      expect(res2.status).toBe(429);
+      expect(res2.headers.get('Retry-After')).toBeDefined();
+    } finally {
+      process.env.NODE_ENV = originalEnv;
+    }
+  });
+
+  it('uses X-Forwarded-For in local dev when CF-Connecting-IP absent', async () => {
+    // In local dev (NODE_ENV=test), X-Forwarded-For is used as fallback
+    const originalEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'test';
+
+    try {
+      const mockFetch = createMockFetch([
+        htmlResponse('<html><head><title>Test</title></head><body>Test</body></html>', {
+          'content-security-policy': "default-src 'self'",
+        }),
+        htmlResponse('<html><head><title>Test</title></head><body>Test</body></html>', {
+          'content-security-policy': "default-src 'self'",
+        }),
+      ]);
+
+      const env = createTestEnv({ RATE_LIMIT_MAX_REQUESTS: '1', RATE_LIMIT_WINDOW_MS: '60000' }, mockFetch);
+
+      // First request with X-Forwarded-For
+      const req1 = new Request('http://localhost/api/scan', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Forwarded-For': '1.2.3.4',
+        },
+        body: JSON.stringify({ url: 'https://example.com' }),
+      });
+      const res1 = await app.request(req1, undefined, env);
+      expect(res1.status).toBe(200);
+      expect(res1.headers.get('X-RateLimit-Remaining')).toBe('0');
+
+      // Second request with DIFFERENT X-Forwarded-For
+      // In test mode, they should have SEPARATE rate limits
+      const req2 = new Request('http://localhost/api/scan', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Forwarded-For': '5.6.7.8',
+        },
+        body: JSON.stringify({ url: 'https://example.com' }),
+      });
+      const res2 = await app.request(req2, undefined, env);
+      // Different IPs = separate limits, so second should succeed
+      expect(res2.status).toBe(200);
+      expect(res2.headers.get('X-RateLimit-Remaining')).toBe('0');
+    } finally {
+      process.env.NODE_ENV = originalEnv;
+    }
   });
 });

@@ -11,7 +11,7 @@ import type { SsrfValidationResult } from './types';
 // ============================================================================
 
 const ALLOWED_PROTOCOLS = ['http:', 'https:'] as const;
-const ALLOWED_PORTS = new Set(['', '80', '443']);
+const ALLOWED_PORTS = new Set(['80', '443']);
 
 const BLOCKED_HOSTNAMES = new Set<string>([
   'localhost',

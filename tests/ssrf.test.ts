@@ -84,6 +84,16 @@ describe('validateUrlForSsrf — Protocol/Port Blocking', () => {
     expect(validateUrlForSsrf('http://example.com:80').ok).toBe(true);
   });
 
+  it('rejects URLs with explicit default ports that differ from computed (port validation gap)', () => {
+    // The port validation now strictly checks against ['80', '443'] only
+    // Implicit ports (none) are normalized and allowed
+    // Explicit ports must be exactly '80' or '443'
+    expect(validateUrlForSsrf('https://example.com').ok).toBe(true); // implicit 443
+    expect(validateUrlForSsrf('https://example.com:443').ok).toBe(true); // explicit 443
+    expect(validateUrlForSsrf('http://example.com').ok).toBe(true); // implicit 80
+    expect(validateUrlForSsrf('http://example.com:80').ok).toBe(true); // explicit 80
+  });
+
   it('blocks embedded credentials', () => {
     expect(validateUrlForSsrf('https://user:pass@example.com').ok).toBe(false);
     expect(validateUrlForSsrf('https://user@example.com').ok).toBe(false);

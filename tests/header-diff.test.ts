@@ -1138,4 +1138,85 @@ describe('Header Diff — Edge Cases', () => {
     // (the diff engine treats headers independently and doesn't know it was replaced by Enforce)
     expect(cspReportOnlyDiff!.classification).toBe('regressed');
   });
+
+  it('classifies CSP-Report-Only with unsafe-inline as NOT positive (decorative)', () => {
+    // CSP-Report-Only with unsafe-inline should not be considered a positive security header
+    const baseline = createReportWithHeaders([
+      ['content-type', 'text/html'],
+    ]);
+    const target = createReportWithHeaders([
+      ['content-type', 'text/html'],
+      ['content-security-policy-report-only', "script-src 'self' 'unsafe-inline'"],
+    ]);
+
+    const diffs = diffHeaders(baseline, target);
+    const cspRODiff = diffs.find(d => d.header === 'Content-Security-Policy-Report-Only');
+
+    // Adding a decorative CSP-Report-Only should be 'added' not 'improved'
+    expect(cspRODiff).toBeDefined();
+    expect(cspRODiff!.classification).toBe('added');
+    expect(cspRODiff!.reason).toContain('Header added');
+  });
+
+  it('classifies CSP-Report-Only with unsafe-eval as NOT positive (decorative)', () => {
+    const baseline = createReportWithHeaders([
+      ['content-type', 'text/html'],
+    ]);
+    const target = createReportWithHeaders([
+      ['content-type', 'text/html'],
+      ['content-security-policy-report-only', "script-src 'self' 'unsafe-eval'"],
+    ]);
+
+    const diffs = diffHeaders(baseline, target);
+    const cspRODiff = diffs.find(d => d.header === 'Content-Security-Policy-Report-Only');
+
+    expect(cspRODiff!.classification).toBe('added');
+  });
+
+  it('classifies CSP-Report-Only with * in script-src as NOT positive (decorative)', () => {
+    const baseline = createReportWithHeaders([
+      ['content-type', 'text/html'],
+    ]);
+    const target = createReportWithHeaders([
+      ['content-type', 'text/html'],
+      ['content-security-policy-report-only', "script-src *"],
+    ]);
+
+    const diffs = diffHeaders(baseline, target);
+    const cspRODiff = diffs.find(d => d.header === 'Content-Security-Policy-Report-Only');
+
+    expect(cspRODiff!.classification).toBe('added');
+  });
+
+  it('classifies clean CSP-Report-Only as improved (positive)', () => {
+    const baseline = createReportWithHeaders([
+      ['content-type', 'text/html'],
+    ]);
+    const target = createReportWithHeaders([
+      ['content-type', 'text/html'],
+      ['content-security-policy-report-only', "script-src 'self'; object-src 'none'"],
+    ]);
+
+    const diffs = diffHeaders(baseline, target);
+    const cspRODiff = diffs.find(d => d.header === 'Content-Security-Policy-Report-Only');
+
+    // Clean CSP-Report-Only should be considered positive
+    expect(cspRODiff!.classification).toBe('improved');
+  });
+
+  it('classifies removing decorative CSP-Report-Only as removed (not regressed)', () => {
+    // Removing a decorative CSP-Report-Only should not be a regression
+    const baseline = createReportWithHeaders([
+      ['content-type', 'text/html'],
+      ['content-security-policy-report-only', "script-src 'self' 'unsafe-inline'"],
+    ]);
+    const target = createReportWithHeaders([
+      ['content-type', 'text/html'],
+    ]);
+
+    const diffs = diffHeaders(baseline, target);
+    const cspRODiff = diffs.find(d => d.header === 'Content-Security-Policy-Report-Only');
+
+    expect(cspRODiff!.classification).toBe('removed');
+  });
 });

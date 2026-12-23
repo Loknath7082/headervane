@@ -193,8 +193,11 @@ function isPositiveSecurityHeader(header: string, value: string): boolean {
              !normalized.includes(' *');
 
     case 'Content-Security-Policy-Report-Only':
-      // Report-Only is a step toward enforcement
-      return true;
+      // Report-Only is a step toward enforcement, but still must not be decorative
+      // Check for unsafe-inline, unsafe-eval, or * in script-src
+      return !normalized.includes("'unsafe-inline'") &&
+             !normalized.includes("'unsafe-eval'") &&
+             !normalized.includes(' *');
 
     case 'Strict-Transport-Security':
       // HSTS with reasonable max-age

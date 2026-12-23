@@ -6,6 +6,17 @@
 import type { ScanReport } from '../../worker/types';
 import { formatTimestamp, gradeLabel } from './score';
 
+/**
+ * Sanitize a string for safe inclusion in AI prompts and markdown code blocks.
+ * Escapes triple backticks (```) and template literal markers (${) to prevent
+ * injection/confusion in generated prompts.
+ */
+function sanitizeForPrompt(value: string): string {
+  return value
+    .replace(/```/g, '\\`\\`\\`')
+    .replace(/\$\{/g, '\\${');
+}
+
 export interface AiPromptOptions {
   /** Target stack for the fix */
   stack: 'cloudflare' | 'nextjs' | 'vercel' | 'nginx' | 'apache' | 'caddy';
@@ -46,7 +57,7 @@ export function generateAiPrompt(report: ScanReport, options: AiPromptOptions): 
     .map((f) => `- **${f.title}**: ${f.summary} (${f.points}/${f.maxPoints} pts)`);
 
   const metaTraps = report.metaTraps.map(
-    (t) => `- **${t.header}**: ${t.reason} — \`${t.value}\``
+    (t) => `- **${t.header}**: ${t.reason} — \`${sanitizeForPrompt(t.value)}\``
   );
 
   const cspIssues = report.csp.issues.map((i) => `- ${i}`);
@@ -308,7 +319,7 @@ export function generateVaptMarkdown(report: ScanReport): string {
     '## Raw Response Headers',
     '',
     '```',
-    report.rawHeaders.map(([name, value]) => `${name}: ${value}`).join('\n'),
+    report.rawHeaders.map(([name, value]) => `${name}: ${sanitizeForPrompt(value)}`).join('\n'),
     '```',
     '',
     '---',

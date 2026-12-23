@@ -541,3 +541,89 @@ describe('Exporters — Edge Cases', () => {
     expect(aiPrompt).toContain('None detected.');
   });
 });
+
+describe('Exporters — Sanitization', () => {
+  it('sanitizes triple backticks in raw header values in VAPT markdown', () => {
+    const report = createMockReport({
+      rawHeaders: [
+        ['content-type', 'text/html'],
+        ['x-custom-header', 'value with ```backticks``` inside'],
+      ],
+    });
+    const markdown = generateVaptMarkdown(report);
+    // The backticks should be escaped in the code block
+    expect(markdown).toContain('value with \\`\\`\\`backticks\\`\\`\\` inside');
+    // Should not contain raw triple backticks that would break the code block
+    const codeBlockMatch = markdown.match(/```([\s\S]*?)```/);
+    expect(codeBlockMatch).toBeTruthy();
+    if (codeBlockMatch && codeBlockMatch[1] !== undefined) {
+      const codeBlockContent = codeBlockMatch[1];
+      // The content should have escaped backticks
+      expect(codeBlockContent).toContain('\\`\\`\\`');
+      // Should not have unescaped triple backticks (which would end the code block prematurely)
+      const unescapedBackticks = codeBlockContent.match(/```/g);
+      expect(unescapedBackticks).toBeNull();
+    }
+  });
+
+  it('sanitizes template literal markers in raw header values', () => {
+    const report = createMockReport({
+      rawHeaders: [
+        ['content-type', 'text/html'],
+        ['x-custom-header', 'value with ${template} literal'],
+      ],
+    });
+    const markdown = generateVaptMarkdown(report);
+    const codeBlockMatch = markdown.match(/```([\s\S]*?)```/);
+    expect(codeBlockMatch).toBeTruthy();
+    if (codeBlockMatch) {
+      const codeBlockContent = codeBlockMatch[1];
+      expect(codeBlockContent).toContain('\\${template}');
+    }
+  });
+
+  it('sanitizes meta trap values in AI prompt', () => {
+    const report = createMockReport({
+      metaTraps: [
+        {
+          header: 'Content-Security-Policy',
+          value: "default-src 'self' ```malicious```",
+          reason: 'Browsers ignore CSP in <meta> tags',
+          severity: 'critical',
+        },
+      ],
+    });
+    const prompt = generateAiPrompt(report, { stack: 'cloudflare', cspMode: 'report-only', hstsStage: 1 });
+    // The meta trap value should be sanitized - check for escaped backticks
+    expect(prompt).toContain('malicious');
+    expect(prompt).not.toContain('```malicious```');
+  });
+
+  it('sanitizes template literals in meta trap values', () => {
+    const report = createMockReport({
+      metaTraps: [
+        {
+          header: 'X-Frame-Options',
+          value: 'DENY ${alert(1)}',
+          reason: 'Test',
+          severity: 'critical',
+        },
+      ],
+    });
+    const prompt = generateAiPrompt(report, { stack: 'cloudflare', cspMode: 'report-only', hstsStage: 1 });
+    expect(prompt).toContain('DENY');
+    expect(prompt).toContain('alert(1)');
+    // The ${ should be escaped to \${ in the output
+    expect(prompt).toContain('\\${alert(1)}');
+    // The raw template literal ${...} should not appear UNSANITIZED (without preceding backslash)
+    // Check that every occurrence of ${alert(1)} is preceded by a backslash
+    const rawTemplate = '$' + '{alert(1)}';
+    let idx = prompt.indexOf(rawTemplate);
+    while (idx !== -1) {
+      // Each occurrence should be preceded by a backslash (escaped)
+      expect(idx).toBeGreaterThan(0);
+      expect(prompt[idx - 1]).toBe('\\');
+      idx = prompt.indexOf(rawTemplate, idx + 1);
+    }
+  });
+});

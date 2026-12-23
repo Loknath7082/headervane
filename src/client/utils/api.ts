@@ -63,6 +63,19 @@ export async function performScan(
     };
   }
 
+  // Verify Content-Type is JSON before parsing
+  const contentType = response.headers.get('Content-Type');
+  if (!contentType || !contentType.includes('application/json')) {
+    return {
+      ok: false,
+      error: describeScanError(
+        'UPSTREAM_ERROR',
+        'Server responded with non-JSON content',
+        null
+      ),
+    };
+  }
+
   let payload: unknown = null;
   try {
     payload = await response.json();

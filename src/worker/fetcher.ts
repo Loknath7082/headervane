@@ -85,7 +85,6 @@ async function readHtmlHeadSnippet(
     
     // Check if adding this chunk would exceed maxBytes
     if (totalBytes + value.length > maxBytes) {
-      // Truncate the chunk to fit within maxBytes
       const remaining = maxBytes - totalBytes;
       if (remaining > 0) {
         const truncatedValue = value.slice(0, remaining);
@@ -99,12 +98,47 @@ async function readHtmlHeadSnippet(
     chunks.push(value);
     totalBytes += value.length;
     
-    // Decode incrementally and check for </head>
-    combinedText += decoder.decode(value, { stream: true });
+    // Decode incrementally
+    const decodedChunk = decoder.decode(value, { stream: true });
+    combinedText += decodedChunk;
     
-    // Check if we've passed </head> (case-insensitive) in combined text
-    if (combinedText.match(/<\/head>/i)) {
-      break;
+    // Check for </head> but only when not in comment, script, or style
+    // We need to track state across chunks
+    const searchText = combinedText;
+    let match;
+    const headEndRegex = /<\/head>/gi;
+    
+    while ((match = headEndRegex.exec(searchText)) !== null) {
+      const matchIndex = match.index;
+      // Check if this position is inside a comment, script, or style
+      const beforeMatch = searchText.slice(0, matchIndex);
+      
+      // Count comment delimiters before match
+      const commentOpens = (beforeMatch.match(/<!--/g) || []).length;
+      const commentCloses = (beforeMatch.match(/-->/g) || []).length;
+      const inCommentAtMatch = commentOpens > commentCloses;
+      
+      // Count script tags before match
+      const scriptOpens = (beforeMatch.match(/<script[^>]*>/gi) || []).length;
+      const scriptCloses = (beforeMatch.match(/<\/script>/gi) || []).length;
+      const inScriptAtMatch = scriptOpens > scriptCloses;
+      
+      // Count style tags before match
+      const styleOpens = (beforeMatch.match(/<style[^>]*>/gi) || []).length;
+      const styleCloses = (beforeMatch.match(/<\/style>/gi) || []).length;
+      const inStyleAtMatch = styleOpens > styleCloses;
+      
+      if (!inCommentAtMatch && !inScriptAtMatch && !inStyleAtMatch) {
+        // Found valid </head> outside of comments/scripts/styles
+        await reader.cancel();
+        combinedText = searchText.slice(0, matchIndex + match[0].length);
+        // Flush decoder
+        combinedText += decoder.decode();
+        if (combinedText.length > maxBytes) {
+          combinedText = combinedText.slice(0, maxBytes);
+        }
+        return combinedText;
+      }
     }
   }
   
@@ -118,10 +152,9 @@ async function readHtmlHeadSnippet(
     combinedText = combinedText.slice(0, maxBytes);
   }
   
-  // If we found </head>, truncate to just before it (or include it)
+  // If we found </head> at the end, include it (fallback for when state tracking missed it)
   const headEndMatch = combinedText.match(/<\/head>/i);
   if (headEndMatch && headEndMatch.index !== undefined) {
-    // Include the </head> tag
     combinedText = combinedText.slice(0, headEndMatch.index + headEndMatch[0].length);
   }
   
@@ -176,6 +209,7 @@ export async function fetchTargetSafely(
           'User-Agent': USER_AGENT,
         },
         signal: controller.signal,
+        credentials: 'omit',
       });
       
       const responseHeaders = headersToArray(response.headers);
@@ -286,3 +320,6 @@ function createErrorResult(
     errorCode: code,
   };
 }
+
+// Export for testing
+export { readHtmlHeadSnippet };

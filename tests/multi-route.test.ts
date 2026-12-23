@@ -156,6 +156,24 @@ describe('Multi-Route — validateRoutePaths', () => {
     expect(errors.length).toBeGreaterThan(0);
   });
 
+  it('rejects protocol-relative URLs (//)', () => {
+    const { valid, errors } = validateRoutePaths(baseUrl, ['//example.com/login', '/api/health']);
+    expect(valid).toEqual(['/api/health']);
+    expect(errors).toContain('"//example.com/login" appears to be a protocol-relative URL — enter only a relative path (e.g., /login)');
+  });
+
+  it('rejects protocol-relative URLs with path', () => {
+    const { valid, errors } = validateRoutePaths(baseUrl, ['//cdn.example.com/assets/app.js']);
+    expect(valid).toHaveLength(0);
+    expect(errors).toContain('"//cdn.example.com/assets/app.js" appears to be a protocol-relative URL — enter only a relative path (e.g., /login)');
+  });
+
+  it('rejects protocol-relative URLs without leading slash in path', () => {
+    const { valid, errors } = validateRoutePaths(baseUrl, ['//example.com']);
+    expect(valid).toHaveLength(0);
+    expect(errors).toContain('"//example.com" appears to be a protocol-relative URL — enter only a relative path (e.g., /login)');
+  });
+
   it('enforces max 5 routes', () => {
     const paths = ['/1', '/2', '/3', '/4', '/5', '/6'];
     const { valid, errors } = validateRoutePaths(baseUrl, paths);

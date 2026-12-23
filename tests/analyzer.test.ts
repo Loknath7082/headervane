@@ -320,6 +320,42 @@ describe('analyzeCsp — CSP Analyzer', () => {
     expect(result.issues.some(i => i.includes('upgrade-insecure-requests'))).toBe(true);
   });
 
+  it('does not treat data: or blob: as restrictive for default-src fallback to script-src (CSP hardening)', () => {
+    // CSP with data: in default-src (which is fallback for script-src) should NOT count as restrictive
+    // for hardening directives that fall back to default-src
+    // Note: object-src is explicitly set to 'none', so we need to remove it to test fallback
+    const headers = createHeaders({
+      'content-security-policy': "default-src 'self' data:; script-src 'self'; base-uri 'self'; frame-ancestors 'none'",
+    });
+    const result = analyzeCsp(headers);
+    // object-src falls back to default-src, which has data: - but data: should NOT count as restrictive
+    // So object-src should be flagged as missing/weak hardening
+    expect(result.issues.some(i => i.includes('object-src'))).toBe(true);
+  });
+
+  it('does not treat blob: as restrictive for default-src fallback (CSP hardening)', () => {
+    // CSP with blob: in default-src should NOT pass hardening check for script execution fallback
+    const headers = createHeaders({
+      'content-security-policy': "default-src 'self' blob:; script-src 'self'; base-uri 'self'; frame-ancestors 'none'",
+    });
+    const result = analyzeCsp(headers);
+    // object-src falls back to default-src, which has blob: - but blob: should NOT count as restrictive
+    expect(result.issues.some(i => i.includes('object-src'))).toBe(true);
+  });
+
+  it('still treats data: and blob: as restrictive for non-script directives like style-src', () => {
+    // For style-src, img-src etc., data: and blob: are legitimate and should count as restrictive
+    const headers = createHeaders({
+      'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self' data:; img-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+    });
+    const result = analyzeCsp(headers);
+    // Should NOT flag style-src or img-src as missing hardening
+    const styleIssue = result.issues.find(i => i.includes('style-src'));
+    const imgIssue = result.issues.find(i => i.includes('img-src'));
+    expect(styleIssue).toBeUndefined();
+    expect(imgIssue).toBeUndefined();
+  });
+
   it('parses directives correctly', () => {
     const headers = createHeaders({
       'content-security-policy': "default-src 'self'; script-src 'self' https://apis.example.com; style-src 'self'; object-src 'none'",

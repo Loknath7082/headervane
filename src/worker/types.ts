@@ -8,6 +8,7 @@ export interface Env {
   ASSETS: Fetcher;
   RATE_LIMIT_WINDOW_MS: string;
   RATE_LIMIT_MAX_REQUESTS: string;
+  RATE_LIMIT_SALT?: string;
   FETCH_TIMEOUT_MS: string;
   MAX_REDIRECT_HOPS: string;
   MAX_HTML_READ_BYTES: string;

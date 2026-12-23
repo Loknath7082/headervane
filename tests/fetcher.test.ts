@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { fetchTargetSafely } from '../src/worker/fetcher';
+import { fetchTargetSafely, readHtmlHeadSnippet } from '../src/worker/fetcher';
 import { checkRateLimit, clearRateLimitStore } from '../src/worker/rateLimit';
 
 // ============================================================================
@@ -414,5 +414,94 @@ describe('Rate Limiter', () => {
     
     const third = await checkRateLimit('3.3.3.3', { limit, windowMs });
     expect(third.allowed).toBe(true);
+  });
+});
+
+describe('readHtmlHeadSnippet — HTML Comment/Script Protection', () => {
+  it('does not stop at </head> inside HTML comment', async () => {
+    const encoder = new TextEncoder();
+    const html = '<html><head><title>Test</title><!-- comment with </head> inside --></head><body>Body</body></html>';
+    const chunks = [encoder.encode(html)];
+    
+    const stream = new ReadableStream({
+      start(controller) {
+        for (const chunk of chunks) controller.enqueue(chunk);
+        controller.close();
+      }
+    });
+    
+    const reader = stream.getReader();
+    const result = await readHtmlHeadSnippet(reader, 65536);
+    
+    // Should include the real </head> tag, not the one in the comment
+    expect(result).toContain('</head>');
+    expect(result).toContain('<!-- comment with </head> inside -->');
+    // Should not include body content
+    expect(result).not.toContain('<body>');
+  });
+
+  it('does not stop at </head> inside <script> tag', async () => {
+    const encoder = new TextEncoder();
+    const html = '<html><head><title>Test</title><script>var x = "</head>";</script></head><body>Body</body></html>';
+    const chunks = [encoder.encode(html)];
+    
+    const stream = new ReadableStream({
+      start(controller) {
+        for (const chunk of chunks) controller.enqueue(chunk);
+        controller.close();
+      }
+    });
+    
+    const reader = stream.getReader();
+    const result = await readHtmlHeadSnippet(reader, 65536);
+    
+    // Should include the real </head> tag, not the one in the script
+    expect(result).toContain('</head>');
+    expect(result).toContain('var x = "</head>"');
+    // Should not include body content
+    expect(result).not.toContain('<body>');
+  });
+
+  it('does not stop at </head> inside <style> tag', async () => {
+    const encoder = new TextEncoder();
+    const html = '<html><head><title>Test</title><style>h1 { content: "</head>" }</style></head><body>Body</body></html>';
+    const chunks = [encoder.encode(html)];
+    
+    const stream = new ReadableStream({
+      start(controller) {
+        for (const chunk of chunks) controller.enqueue(chunk);
+        controller.close();
+      }
+    });
+    
+    const reader = stream.getReader();
+    const result = await readHtmlHeadSnippet(reader, 65536);
+    
+    // Should include the real </head> tag, not the one in the style
+    expect(result).toContain('</head>');
+    expect(result).toContain('content: "</head>"');
+    // Should not include body content
+    expect(result).not.toContain('<body>');
+  });
+
+  it('handles split </head> across chunks', async () => {
+    const encoder = new TextEncoder();
+    // Split the </head> tag across two chunks
+    const chunk1 = encoder.encode('<html><head><title>Test</title>');
+    const chunk2 = encoder.encode('</head><body>Body</body></html>');
+    
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(chunk1);
+        controller.enqueue(chunk2);
+        controller.close();
+      }
+    });
+    
+    const reader = stream.getReader();
+    const result = await readHtmlHeadSnippet(reader, 65536);
+    
+    expect(result).toContain('</head>');
+    expect(result).not.toContain('<body>');
   });
 });

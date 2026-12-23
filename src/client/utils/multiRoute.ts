@@ -116,6 +116,12 @@ export function validateRoutePaths(
       const trimmed = raw.trim();
       if (trimmed.length === 0) continue;
 
+      // Reject protocol-relative URLs (//example.com) in path inputs
+      if (trimmed.startsWith('//')) {
+        errors.push(`"${raw}" appears to be a protocol-relative URL — enter only a relative path (e.g., /login)`);
+        continue;
+      }
+
       // Reject full URLs / external origins in path inputs (check BEFORE normalization)
       if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
         errors.push(`"${raw}" appears to be a full URL — enter only a relative path (e.g., /login)`);
