@@ -423,8 +423,8 @@ export function CiApiWorkbench() {
 					Free JSON API Reference &amp; Live Playground
 				</h2>
 
-				<div className="grid gap-4 lg:grid-cols-2">
-					<div className="space-y-4">
+				<div className="grid gap-4 lg:grid-cols-2 min-w-0">
+					<div className="space-y-4 min-w-0">
 						<h3 className="font-medium text-sm uppercase tracking-wide text-muted">
 							Endpoints
 						</h3>
@@ -440,13 +440,13 @@ export function CiApiWorkbench() {
 								</p>
 								<div className="space-y-1 text-sm">
 									<p className="font-medium">Request Body:</p>
-									<pre className="bg-[#0B0F17] text-slate-100 border border-white/15 rounded-xl font-mono text-[13px] p-3 text-xs">
+									<pre className="bg-[#0B0F17] text-slate-100 border border-white/15 rounded-xl font-mono text-[13px] p-3 text-xs overflow-x-auto max-w-full">
 										<code>
 											{JSON.stringify({ url: "https://example.com" }, null, 2)}
 										</code>
 									</pre>
 									<p className="font-medium">Response (200):</p>
-									<pre className="bg-[#0B0F17] text-slate-100 border border-white/15 rounded-xl font-mono text-[13px] p-3 text-xs">
+									<pre className="bg-[#0B0F17] text-slate-100 border border-white/15 rounded-xl font-mono text-[13px] p-3 text-xs overflow-x-auto max-w-full">
 										<code>
 											{JSON.stringify(
 												{
@@ -479,7 +479,7 @@ export function CiApiWorkbench() {
 								</p>
 								<div className="space-y-1 text-sm">
 									<p className="font-medium">Example:</p>
-									<pre className="bg-[#0B0F17] text-slate-100 border border-white/15 rounded-xl font-mono text-[13px] p-3 text-xs">
+									<pre className="bg-[#0B0F17] text-slate-100 border border-white/15 rounded-xl font-mono text-[13px] p-3 text-xs overflow-x-auto max-w-full">
 										<code>
 											curl
 											"https://headervane.loklabs.workers.dev/api/scan?url=https%3A%2F%2Fexample.com"
@@ -601,7 +601,7 @@ export function CiApiWorkbench() {
 						</div>
 					</div>
 
-					<div className="space-y-4">
+					<div className="space-y-4 min-w-0">
 						<h3 className="font-medium text-sm uppercase tracking-wide text-muted">
 							Live Playground
 						</h3>
@@ -667,7 +667,7 @@ export function CiApiWorkbench() {
 													▸
 												</span>
 											</summary>
-											<pre className="bg-[#0B0F17] text-slate-100 border border-white/15 rounded-xl font-mono text-[13px] p-3 text-xs mt-2 overflow-x-auto">
+											<pre className="bg-[#0B0F17] text-slate-100 border border-white/15 rounded-xl font-mono text-[13px] p-3 text-xs mt-2 overflow-x-auto max-w-full">
 												<code>{formatJson(playgroundResult.data)}</code>
 											</pre>
 										</details>
