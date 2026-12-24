@@ -4,7 +4,11 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { normalizeTargetUrl, validateUrlForSsrf } from "../src/worker/ssrf";
+import {
+	isBlockedIpv6,
+	normalizeTargetUrl,
+	validateUrlForSsrf,
+} from "../src/worker/ssrf";
 
 describe("normalizeTargetUrl", () => {
 	it("prepends https:// for bare domains", () => {
@@ -242,6 +246,64 @@ describe("validateUrlForSsrf — IPv6 Blocking", () => {
 	it("allows public IPv6", () => {
 		expect(validateUrlForSsrf("https://[2606:4700:4700::1111]").ok).toBe(true); // Cloudflare DNS
 		expect(validateUrlForSsrf("https://[2001:4860:4860::8888]").ok).toBe(true); // Google DNS
+	});
+});
+
+describe("validateUrlForSsrf — Full-Form IPv4-Mapped IPv6 (C-1 Regression)", () => {
+	const blockedRawHostnames = [
+		// Full-form mapped loopback and RFC1918/metadata addresses
+		"0000:0000:0000:0000:0000:ffff:7f00:0001",
+		"0000:0000:0000:0000:0000:ffff:0a00:0001",
+		"0000:0000:0000:0000:0000:ffff:ac10:0001",
+		"0000:0000:0000:0000:0000:ffff:c0a8:0101",
+		"0000:0000:0000:0000:0000:ffff:a9fe:a9fe",
+		// Leading-zero and mixed compressed hextets
+		"0:0:0:0:0:ffff:7f00:1",
+		"0000:0000:0000:0000:0000:FFFF:7F00:0001",
+		"::ffff:0a00:0001",
+		"::ffff:ac10:0001",
+		"::ffff:c0a8:0101",
+		"::ffff:a9fe:a9fe",
+		"::ffff:7f00:0001",
+		// Dotted-quad mapped tail and bracketed forms
+		"::ffff:127.0.0.1",
+		"::ffff:10.0.0.1",
+		"[0000:0000:0000:0000:0000:ffff:7f00:0001]",
+	];
+
+	for (const hostname of blockedRawHostnames) {
+		it(`isBlockedIpv6 blocks ${hostname}`, () => {
+			expect(isBlockedIpv6(hostname)).toBe(true);
+		});
+	}
+
+	const blockedUrls = [
+		"https://[0000:0000:0000:0000:0000:ffff:7f00:0001]/",
+		"https://[0000:0000:0000:0000:0000:ffff:0a00:0001]/",
+		"https://[0000:0000:0000:0000:0000:ffff:ac10:0001]/",
+		"https://[0000:0000:0000:0000:0000:ffff:c0a8:0101]/",
+		"https://[0000:0000:0000:0000:0000:ffff:a9fe:a9fe]/",
+		"https://[0:0:0:0:0:ffff:7f00:1]/",
+		"https://[::ffff:0a00:0001]/",
+	];
+
+	for (const url of blockedUrls) {
+		it(`validateUrlForSsrf blocks ${url}`, () => {
+			const result = validateUrlForSsrf(url);
+			expect(result.ok).toBe(false);
+			if (!result.ok) {
+				expect(result.code).toBe("SSRF_BLOCKED");
+			}
+		});
+	}
+
+	it("allows public IPv4-mapped IPv6 and public IPv6", () => {
+		expect(isBlockedIpv6("::ffff:8.8.8.8")).toBe(false);
+		expect(isBlockedIpv6("0000:0000:0000:0000:0000:ffff:0808:0808")).toBe(
+			false,
+		);
+		expect(isBlockedIpv6("2606:4700:4700::1111")).toBe(false);
+		expect(validateUrlForSsrf("https://[::ffff:8.8.8.8]/").ok).toBe(true);
 	});
 });
 

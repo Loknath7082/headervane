@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { copyToClipboard } from "../utils/exporters";
 import { CheckIcon, CopyIcon, SearchIcon } from "./Icons";
 
 export interface RawHeadersInspectorProps {
@@ -29,12 +30,8 @@ export function RawHeadersInspector({ headers }: RawHeadersInspectorProps) {
 		const text = filtered
 			.map(([name, value]) => `${name}: ${value}`)
 			.join("\n");
-		try {
-			await navigator.clipboard.writeText(text);
-			setCopied(true);
-		} catch {
-			setCopied(false);
-		}
+		const success = await copyToClipboard(text);
+		setCopied(success);
 	};
 
 	return (

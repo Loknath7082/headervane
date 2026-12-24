@@ -46,38 +46,10 @@ const BLOCKED_IPV6_PREFIXES = [
 	"ff", // multicast (ff00::/8) - any address starting with ff
 ];
 
-// IPv4-mapped IPv6 prefix
-const IPV4_MAPPED_PREFIX = "::ffff:";
-
 function ipToInt(ip: string): number {
 	return (
 		ip.split(".").reduce((acc, octet) => (acc << 8) + Number(octet), 0) >>> 0
 	);
-}
-
-function parseIpv4MaybeMapped(hostname: string): string | null {
-	// Check for IPv4-mapped IPv6: ::ffff:127.0.0.1 or ::ffff:7f00:1
-	if (hostname.startsWith(IPV4_MAPPED_PREFIX)) {
-		const mapped = hostname.slice(IPV4_MAPPED_PREFIX.length);
-		// Could be dotted decimal or hex
-		if (mapped.includes(".")) {
-			return mapped;
-		}
-		// Hex notation: 7f000001 or 7f00:1
-		if (mapped.includes(":")) {
-			const parts = mapped.split(":");
-			if (parts.length === 2) {
-				const high = parseInt(parts[0] ?? "0", 16);
-				const low = parseInt(parts[1] ?? "0", 16);
-				return `${(high >> 8) & 0xff}.${high & 0xff}.${(low >> 8) & 0xff}.${low & 0xff}`;
-			}
-		} else if (mapped.length === 8) {
-			// Full hex: 7f000001
-			const num = parseInt(mapped, 16);
-			return `${(num >> 24) & 0xff}.${(num >> 16) & 0xff}.${(num >> 8) & 0xff}.${num & 0xff}`;
-		}
-	}
-	return null;
 }
 
 function isIpv4Address(hostname: string): boolean {
@@ -100,16 +72,85 @@ function ipv4InBlockedRange(ip: string): boolean {
 	);
 }
 
-function isBlockedIpv6(hostname: string): boolean {
-	const normalized = normalizeIpv6(hostname);
+function parseIpv6Groups(hostname: string): number[] | null {
+	let normalized = normalizeIpv6(hostname);
+	if (!normalized.includes(":")) return null;
 
-	// Check IPv4-mapped IPv6 first
-	const mappedIpv4 = parseIpv4MaybeMapped(normalized);
-	if (mappedIpv4 !== null) {
-		return ipv4InBlockedRange(mappedIpv4);
+	// Strip IPv6 zone identifier if present
+	const zoneIndex = normalized.indexOf("%");
+	if (zoneIndex !== -1) {
+		normalized = normalized.slice(0, zoneIndex);
 	}
 
-	// Check direct IPv6 prefixes
+	const parsePart = (part: string, allowIpv4Tail: boolean): number[] | null => {
+		if (part === "") return [];
+		const tokens = part.split(":");
+		const values: number[] = [];
+		for (let i = 0; i < tokens.length; i++) {
+			const token = tokens[i]!;
+			if (token === "") return null;
+			if (token.includes(".")) {
+				if (!allowIpv4Tail || i !== tokens.length - 1) return null;
+				if (!isIpv4Address(token)) return null;
+				const [a = 0, b = 0, c = 0, d = 0] = token.split(".").map(Number);
+				if ([a, b, c, d].some((octet) => octet < 0 || octet > 255)) {
+					return null;
+				}
+				values.push((a << 8) | b, (c << 8) | d);
+			} else {
+				if (!/^[0-9a-f]{1,4}$/i.test(token)) return null;
+				values.push(parseInt(token, 16));
+			}
+		}
+		return values;
+	};
+
+	const halves = normalized.split("::");
+	if (halves.length > 2) return null;
+
+	if (halves.length === 2) {
+		const left = parsePart(halves[0]!, false);
+		const right = parsePart(halves[1]!, true);
+		if (!left || !right) return null;
+		const missing = 8 - (left.length + right.length);
+		if (missing < 1) return null;
+		return [...left, ...new Array<number>(missing).fill(0), ...right];
+	}
+
+	const full = parsePart(normalized, true);
+	if (!full || full.length !== 8) return null;
+	return full;
+}
+
+export function isBlockedIpv6(hostname: string): boolean {
+	// Expand/normalize full-form, compressed, and leading-zero IPv6 addresses
+	// into 8 16-bit groups before checking mapped IPv4 and blocked ranges.
+	const groups = parseIpv6Groups(hostname);
+	if (groups) {
+		const [g0 = 0, g1 = 0, g2 = 0, g3 = 0, g4 = 0, g5 = 0, g6 = 0, g7 = 0] =
+			groups;
+
+		// IPv4-mapped IPv6 (::ffff:0:0/96): evaluate the embedded IPv4 address.
+		if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0xffff) {
+			const mapped = `${g6 >> 8}.${g6 & 0xff}.${g7 >> 8}.${g7 & 0xff}`;
+			return ipv4InBlockedRange(mapped);
+		}
+
+		// Unspecified, loopback, and deprecated IPv4-compatible (::/96).
+		if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0) {
+			return true;
+		}
+
+		// Unique local (fc00::/7), link-local (fe80::/10), multicast (ff00::/8).
+		if ((g0 & 0xfe00) === 0xfc00) return true;
+		if ((g0 & 0xffc0) === 0xfe80) return true;
+		if ((g0 & 0xff00) === 0xff00) return true;
+
+		return false;
+	}
+
+	// Fallback for unparseable colon-containing hostnames: keep prefix blocking.
+	const normalized = normalizeIpv6(hostname);
 	return BLOCKED_IPV6_PREFIXES.some((prefix) => normalized.startsWith(prefix));
 }
 

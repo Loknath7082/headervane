@@ -121,9 +121,8 @@ function parseReferrerPolicy(value: string): boolean {
 		"origin",
 		"origin-when-cross-origin",
 		"same-origin",
-		"strict-origin",
 	];
-	// Safe policies: strict-origin-when-cross-origin, no-referrer
+	// Safe policies: strict-origin, strict-origin-when-cross-origin, no-referrer
 	return (
 		!unsafe.includes(lower) ||
 		lower === "strict-origin-when-cross-origin" ||
@@ -350,18 +349,19 @@ export function analyzeAndScore(fetchResult: SafeFetchResult): ScanReport {
 			hstsScore = 0;
 			hstsObserved = "Invalid max-age";
 		}
+	// Only treat meta HSTS as the HSTS source when the HTTP header is absent.
+	// A meta tag alongside a valid HTTP header remains captured in report.metaTraps.
 	} else {
-		hstsScore = 0;
-		hstsObserved = "Missing";
-	}
-
-	// Check for HSTS in meta (trap)
-	const metaHsts = metaParse.metaHttpEquiv.find(
-		(m) => m.header === "strict-transport-security",
-	);
-	if (metaHsts) {
-		hstsScore = 0; // Override - meta HSTS gives 0
-		hstsObserved = "HSTS in <meta http-equiv> only (ignored by browsers)";
+		const metaHsts = metaParse.metaHttpEquiv.find(
+			(m) => m.header === "strict-transport-security",
+		);
+		if (metaHsts) {
+			hstsScore = 0;
+			hstsObserved = "HSTS in <meta http-equiv> only (ignored by browsers)";
+		} else {
+			hstsScore = 0;
+			hstsObserved = "Missing";
+		}
 	}
 
 	criticalScore += hstsScore;

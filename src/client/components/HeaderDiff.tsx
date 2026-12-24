@@ -1289,8 +1289,3 @@ function AiPromptModal({
 		</div>
 	);
 }
-
-// ============================================================================
-// Missing Icons - need to add SwapIcon to Icons.tsx
-// ============================================================================
-// Note: SwapIcon needs to be added to Icons.tsx

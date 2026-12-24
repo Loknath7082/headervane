@@ -181,7 +181,7 @@ app.post("/api/scan", async (c) => {
 
 	const parseResult = ScanRequestSchema.safeParse(body);
 	if (!parseResult.success) {
-		const errorMessage = parseResult.error.errors[0]?.message || "Invalid URL";
+		const errorMessage = parseResult.error.issues[0]?.message || "Invalid URL";
 		return createErrorResponse(c, "INVALID_URL", errorMessage, 400);
 	}
 
@@ -275,7 +275,7 @@ app.get("/api/scan", async (c) => {
 	const query = c.req.query();
 	const parseResult = ScanQuerySchema.safeParse(query);
 	if (!parseResult.success) {
-		const errorMessage = parseResult.error.errors[0]?.message || "Invalid URL";
+		const errorMessage = parseResult.error.issues[0]?.message || "Invalid URL";
 		return createErrorResponse(c, "INVALID_URL", errorMessage, 400);
 	}
 

@@ -546,6 +546,56 @@ describe("analyzeAndScore — Full Scoring Engine", () => {
 		expect(report.csp.reportOnlyOnly).toBe(true);
 	});
 
+	it("keeps HTTP HSTS score and meta trap when valid HTTP HSTS and meta coexist (M-1 Regression)", () => {
+		const fetchResult = createMockFetchResult({
+			finalHeaders: createHeaders({
+				"content-type": "text/html; charset=utf-8",
+				"content-security-policy":
+					"default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+				"strict-transport-security":
+					"max-age=31536000; includeSubDomains; preload",
+				"x-frame-options": "DENY",
+				"x-content-type-options": "nosniff",
+				"referrer-policy": "strict-origin-when-cross-origin",
+				server: "nginx",
+			}),
+			htmlHeadSnippet:
+				'<html><head><title>Test</title><meta http-equiv="Strict-Transport-Security" content="max-age=31536000"></head><body>Test</body></html>',
+		});
+
+		const report = analyzeAndScore(fetchResult);
+		const hstsFinding = report.findings.find(
+			(f: Finding) => f.title === "HSTS (Strict-Transport-Security)",
+		);
+		expect(hstsFinding).toBeDefined();
+		expect(hstsFinding!.points).toBe(15);
+		expect(hstsFinding!.observed).toContain("max-age=31536000");
+		expect(hstsFinding!.observed).not.toContain("meta");
+		expect(
+			report.metaTraps.some(
+				(t: MetaTrap) => t.header === "strict-transport-security",
+			),
+		).toBe(true);
+	});
+
+	it("treats Referrer-Policy strict-origin as safe (L-1 Regression)", () => {
+		const fetchResult = createMockFetchResult({
+			finalHeaders: createHeaders({
+				"content-type": "text/html; charset=utf-8",
+				"referrer-policy": "strict-origin",
+			}),
+			htmlHeadSnippet:
+				"<html><head><title>Test</title></head><body>Test</body></html>",
+		});
+
+		const report = analyzeAndScore(fetchResult);
+		const finding = report.findings.find(
+			(f: Finding) => f.title === "Cookies + Referrer-Policy",
+		);
+		expect(finding).toBeDefined();
+		expect(finding!.points).toBe(10);
+	});
+
 	it("gives 0 for HSTS in meta only + trap finding", () => {
 		const fetchResult = createMockFetchResult({
 			finalHeaders: createHeaders({

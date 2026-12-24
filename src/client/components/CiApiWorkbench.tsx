@@ -10,6 +10,7 @@ import {
 	type MinScoreOption,
 } from "../utils/ciGenerators";
 import { parseUserUrl } from "../utils/url";
+import { copyToClipboard } from "../utils/exporters";
 import { HoverFillButton } from "./HoverFillButton";
 import {
 	AlertIcon,
@@ -86,12 +87,12 @@ export function CiApiWorkbench() {
 		return s.filename === "headervane-scan.ts";
 	});
 
-	const handleCopy = useCallback((content: string, id: string) => {
-		navigator.clipboard.writeText(content).then(() => {
-			setCopiedId(id);
-			if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
-			copyTimeoutRef.current = setTimeout(() => setCopiedId(null), 2000);
-		});
+	const handleCopy = useCallback(async (content: string, id: string) => {
+		const success = await copyToClipboard(content);
+		if (!success) return;
+		setCopiedId(id);
+		if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
+		copyTimeoutRef.current = setTimeout(() => setCopiedId(null), 2000);
 	}, []);
 
 	const handleDownload = useCallback((content: string, filename: string) => {
@@ -332,9 +333,12 @@ export function CiApiWorkbench() {
 								<button
 									type="button"
 									className="btn btn-secondary btn-sm flex items-center gap-1.5"
-									onClick={() =>
-										handleCopy(currentSnippet.content, currentSnippet.filename)
-									}
+									onClick={() => {
+										void handleCopy(
+											currentSnippet.content,
+											currentSnippet.filename,
+										);
+									}}
 									aria-label={
 										copiedId === currentSnippet.filename
 											? "Copied!"

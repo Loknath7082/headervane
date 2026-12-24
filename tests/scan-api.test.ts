@@ -4,6 +4,7 @@
  * Cache-Control: no-store, and HeaderVane self-hardening A+ check.
  */
 
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import app from "../src/worker/index";
 import { clearRateLimitStore } from "../src/worker/rateLimit";
@@ -826,6 +827,83 @@ describe("/ (root) — HTML Asset Response via ASSETS.fetch A+ Check", () => {
 		expect(report.score).toBeGreaterThanOrEqual(95);
 		expect(report.grade).toBe("A+");
 		expect(report.csp.isDecorative).toBe(false); // script-src is clean
+	});
+});
+
+describe("/ (root) and SEO/static files — Worker-First A+ Header Check (H-1 Regression)", () => {
+	const workerFirstRoutes = [
+		"/robots.txt",
+		"/sitemap.xml",
+		"/llms.txt",
+		"/favicon.svg",
+		"/og-image.png",
+	];
+
+	for (const route of workerFirstRoutes) {
+		it(`${route} via ASSETS.fetch receives all 9 A+ headers`, async () => {
+			const mockAssetsFetch = vi.fn(async () => {
+				return new Response("asset body", {
+					status: 200,
+					headers: { "content-type": "text/plain" },
+				});
+			});
+
+			const req = new Request(`http://localhost${route}`, { method: "GET" });
+			const res = await app.request(
+				req,
+				undefined,
+				createTestEnv({}, undefined, mockAssetsFetch),
+			);
+
+			expect(res.status).toBe(200);
+			expect(mockAssetsFetch).toHaveBeenCalledTimes(1);
+
+			const csp = res.headers.get("Content-Security-Policy");
+			expect(csp).toBeDefined();
+			expect(csp).toContain("default-src 'self'");
+			expect(csp).toContain(
+				"script-src 'self' https://static.cloudflareinsights.com",
+			);
+			expect(csp).toContain("frame-ancestors 'none'");
+			expect(res.headers.get("Strict-Transport-Security")).toBe(
+				"max-age=31536000; includeSubDomains; preload",
+			);
+			expect(res.headers.get("X-Frame-Options")).toBe("DENY");
+			expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
+			expect(res.headers.get("Referrer-Policy")).toBe("no-referrer");
+			const pp = res.headers.get("Permissions-Policy");
+			expect(pp).toBeDefined();
+			expect(pp).toContain("camera=()");
+			expect(pp).toContain("microphone=()");
+			expect(pp).toContain("geolocation=()");
+			expect(pp).toContain("payment=()");
+			expect(res.headers.get("Cross-Origin-Opener-Policy")).toBe("same-origin");
+			expect(res.headers.get("Cross-Origin-Resource-Policy")).toBe(
+				"same-origin",
+			);
+			expect(res.headers.get("Cross-Origin-Embedder-Policy")).toBe(
+				"credentialless",
+			);
+		});
+	}
+
+	it("wrangler.jsonc runs the worker first for all SEO/static routes but not /assets/*", () => {
+		const configText = readFileSync(
+			new URL("../wrangler.jsonc", import.meta.url),
+			"utf8",
+		);
+		const config = JSON.parse(configText) as {
+			assets?: { run_worker_first?: string[] };
+		};
+		const runWorkerFirst = config.assets?.run_worker_first ?? [];
+
+		for (const route of workerFirstRoutes) {
+			expect(runWorkerFirst).toContain(route);
+		}
+		expect(runWorkerFirst).toContain("/");
+		expect(runWorkerFirst).toContain("/index.html");
+		expect(runWorkerFirst).toContain("/api/*");
+		expect(runWorkerFirst).not.toContain("/assets/*");
 	});
 });
 
