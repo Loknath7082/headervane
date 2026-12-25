@@ -147,6 +147,25 @@ export function FixWorkbench({ report }: FixWorkbenchProps) {
 		}
 	}, [allFixes]);
 
+	// Keyboard navigation for the stack tablist (ArrowLeft/ArrowRight)
+	const handleTabKeyDown = useCallback(
+		(e: React.KeyboardEvent) => {
+			if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+			e.preventDefault();
+			const tablist = e.currentTarget as HTMLElement;
+			const tabs = Array.from(
+				tablist.querySelectorAll<HTMLElement>('[role="tab"]'),
+			);
+			const index = tabs.indexOf(e.target as HTMLElement);
+			let nextIndex = index;
+			if (e.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+			if (e.key === "ArrowLeft")
+				nextIndex = (index - 1 + tabs.length) % tabs.length;
+			tabs[nextIndex]?.focus();
+		},
+		[],
+	);
+
 	const hasWarnings =
 		cspMode === "enforce" ||
 		hstsStage === 3 ||
@@ -327,30 +346,29 @@ export function FixWorkbench({ report }: FixWorkbenchProps) {
 				</div>
 
 				<div
-					className="mt-3 border-b border-line"
+					className="mt-3 border-b border-line flex gap-1 overflow-x-auto pb-1"
 					role="tablist"
 					aria-label="Stack configuration tabs"
+					tabIndex={0}
+					onKeyDown={handleTabKeyDown}
 				>
-					<nav
-						className="flex gap-1 overflow-x-auto pb-1"
-						aria-label="Stack tabs"
-					>
-						{STACKS.map((stack) => (
-							<button
-								key={stack}
-								role="tab"
-								aria-selected={activeStack === stack}
-								aria-controls={`panel-${stack}`}
-								id={`tab-${stack}`}
-								onClick={() => setActiveStack(stack)}
-								className={`segment whitespace-nowrap ${
-									activeStack === stack ? "" : "bg-transparent"
-								}`}
-							>
-								{STACK_META[stack].name}
-							</button>
-						))}
-					</nav>
+					{STACKS.map((stack) => (
+						<button
+							key={stack}
+							role="tab"
+							aria-selected={activeStack === stack}
+							aria-controls={`panel-${stack}`}
+							id={`tab-${stack}`}
+							tabIndex={activeStack === stack ? 0 : -1}
+							onClick={() => setActiveStack(stack)}
+							onKeyDown={handleTabKeyDown}
+							className={`segment whitespace-nowrap ${
+								activeStack === stack ? "" : "bg-transparent"
+							}`}
+						>
+							{STACK_META[stack].name}
+						</button>
+					))}
 				</div>
 
 				<div
