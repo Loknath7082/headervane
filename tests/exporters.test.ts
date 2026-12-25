@@ -676,3 +676,132 @@ describe("Exporters — Sanitization", () => {
 		}
 	});
 });
+
+// ============================================================================
+// Batch A regression tests � exporter fixes
+// ============================================================================
+
+describe("Batch A � exporters: domain, version, duplicate CSP, referrer-policy, pipe escape", () => {
+	const options: AiPromptOptions = {
+		stack: "cloudflare",
+		cspMode: "report-only",
+		hstsStage: 1,
+	};
+
+	it("uses canonical headervane.loklabs.workers.dev domain (not headervane.example.com) in AI prompt", () => {
+		const prompt = generateAiPrompt(createMockReport(), options);
+		expect(prompt).toContain("https://headervane.loklabs.workers.dev/");
+		expect(prompt).not.toContain("headervane.example.com");
+	});
+
+	it("uses canonical headervane.loklabs.workers.dev domain in VAPT markdown", () => {
+		const markdown = generateVaptMarkdown(createMockReport());
+		expect(markdown).toContain("https://headervane.loklabs.workers.dev/");
+		expect(markdown).not.toContain("headervane.example.com");
+	});
+
+	it("reports HeaderVane v1.2.4 tool version in VAPT markdown (not v1.0)", () => {
+		const markdown = generateVaptMarkdown(createMockReport());
+		expect(markdown).toContain("HeaderVane v1.2.4");
+		expect(markdown).not.toContain("HeaderVane v1.0");
+	});
+
+	it("does not list Content-Security-Policy Quality under both failing and weak sections (AI prompt dedup)", () => {
+		const warnCspReport = createMockReport({
+			findings: [
+				{
+					id: "csp",
+					title: "Content-Security-Policy Quality",
+					category: "critical",
+					severity: "warn",
+					points: 8,
+					maxPoints: 25,
+					summary: "Decorative CSP",
+					observed: "script-src 'self' 'unsafe-inline'",
+				},
+			],
+		});
+		const prompt = generateAiPrompt(warnCspReport, options);
+		const cspCount = (prompt.match(/Content-Security-Policy Quality/g) || []).length;
+		expect(cspCount).toBe(1);
+	});
+
+	it("VAPT shows the observed Referrer-Policy value from the Cookies + Referrer-Policy finding", () => {
+		const rpReport = createMockReport({
+			findings: [
+				{
+					id: "f6",
+					title: "Cookies + Referrer-Policy",
+					category: "critical",
+					severity: "pass",
+					points: 10,
+					maxPoints: 10,
+					summary: "Safe cookies + Referrer-Policy",
+					observed:
+						"1 cookie(s): session (HttpOnly:true, Secure:true, SameSite:lax); Referrer-Policy: strict-origin-when-cross-origin",
+				},
+			],
+			cookies: [],
+		});
+		const markdown = generateVaptMarkdown(rpReport);
+		expect(markdown).toContain("Referrer-Policy: strict-origin-when-cross-origin");
+		expect(markdown).not.toContain(
+			"Not explicitly set (browser default: strict-origin-when-cross-origin)",
+		);
+	});
+
+	it("VAPT cookie table escapes pipe characters in cookie names so Markdown columns do not break", () => {
+		const pipeReport = createMockReport({
+			cookies: [
+				{
+					name: "a|b",
+					httpOnly: true,
+					secure: true,
+					sameSite: "lax",
+					hasSecurePrefix: false,
+					issues: [],
+				},
+			],
+		});
+		const markdown = generateVaptMarkdown(pipeReport);
+		expect(markdown).toContain("| a\\|b |");
+		const dataRow = markdown
+			.split("\n")
+			.find((line) => line.startsWith("| a\\|b"));
+		expect(dataRow).toBeDefined();
+		// Structural (unescaped) pipes = 6 for a 5-column table row.
+		const unescapedPipes = (dataRow!.match(/(?<!\\)\|/g) || []).length;
+		expect(unescapedPipes).toBe(6);
+	});
+
+	it("AI prompt cookie section does not declare Referrer-Policy safe when it is unsafe (no cookie issues)", () => {
+		const rpUnsafeReport = createMockReport({
+			cookies: [
+				{
+					name: "session",
+					httpOnly: true,
+					secure: true,
+					sameSite: "lax",
+					hasSecurePrefix: false,
+					issues: [],
+				},
+			],
+			findings: [
+				{
+					id: "f6",
+					title: "Cookies + Referrer-Policy",
+					category: "critical",
+					severity: "warn",
+					points: 5,
+					maxPoints: 10,
+					summary: "Unsafe referrer policy",
+					observed:
+						"1 cookie(s): session (HttpOnly:true, Secure:true, SameSite:lax); Referrer-Policy: unsafe-url",
+				},
+			],
+		});
+		const prompt = generateAiPrompt(rpUnsafeReport, options);
+		expect(prompt).toContain("Referrer-Policy: unsafe-url (unsafe or missing)");
+		expect(prompt).not.toContain("Referrer-Policy is safe.");
+	});
+});

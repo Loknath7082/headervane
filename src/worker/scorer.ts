@@ -101,12 +101,17 @@ function parseCookieFlags(cookieHeader: string): {
 	hasSecurePrefix: boolean;
 } {
 	const lower = cookieHeader.toLowerCase();
-	const httpOnly = lower.includes("httponly");
-	const secure = lower.includes("secure");
+	// Only inspect attributes after the first ';' so cookie VALUES that
+	// happen to contain words like "secure" or "httponly" (e.g.
+	// `secure=1` or `sid=httponly`) do not trigger false-positive flags.
+	const semicolonIndex = lower.indexOf(";");
+	const attributes = semicolonIndex === -1 ? "" : lower.slice(semicolonIndex + 1);
+	const httpOnly = attributes.includes("httponly");
+	const secure = attributes.includes("secure");
 	let sameSite: "strict" | "lax" | "none" | "missing" = "missing";
-	if (lower.includes("samesite=strict")) sameSite = "strict";
-	else if (lower.includes("samesite=lax")) sameSite = "lax";
-	else if (lower.includes("samesite=none")) sameSite = "none";
+	if (attributes.includes("samesite=strict")) sameSite = "strict";
+	else if (attributes.includes("samesite=lax")) sameSite = "lax";
+	else if (attributes.includes("samesite=none")) sameSite = "none";
 	const hasSecurePrefix =
 		cookieHeader.trim().startsWith("__Secure-") ||
 		cookieHeader.trim().startsWith("__Host-");
@@ -115,19 +120,15 @@ function parseCookieFlags(cookieHeader: string): {
 
 function parseReferrerPolicy(value: string): boolean {
 	const lower = value.toLowerCase().trim();
-	const unsafe = [
-		"unsafe-url",
-		"no-referrer-when-downgrade",
-		"origin",
-		"origin-when-cross-origin",
-		"same-origin",
+	// Only explicitly-safe referrer policies pass. Empty, whitespace-only,
+	// and unknown/garbage policies (e.g. "bogus-policy") return false so the
+	// caller applies the missing/unsafe penalty instead of awarding 10/10.
+	const safePolicies = [
+		"strict-origin",
+		"strict-origin-when-cross-origin",
+		"no-referrer",
 	];
-	// Safe policies: strict-origin, strict-origin-when-cross-origin, no-referrer
-	return (
-		!unsafe.includes(lower) ||
-		lower === "strict-origin-when-cross-origin" ||
-		lower === "no-referrer"
-	);
+	return safePolicies.includes(lower);
 }
 
 function calculateGrade(
@@ -426,7 +427,10 @@ export function analyzeAndScore(fetchResult: SafeFetchResult): ScanReport {
 	let xctoScore = 0;
 	let xctoObserved = "";
 
-	if (xctoHeader && xctoHeader.toLowerCase().includes("nosniff")) {
+	// Exact, case-insensitive match on "nosniff" only. Substring matching
+	// would wrongly award points for malformed values like "nosniff!".
+	const xctoValue = xctoHeader?.toLowerCase().trim();
+	if (xctoValue === "nosniff") {
 		xctoScore = 10;
 		xctoObserved = "nosniff";
 	} else {
@@ -493,9 +497,9 @@ export function analyzeAndScore(fetchResult: SafeFetchResult): ScanReport {
 			cookiesReferrerScore -= 5;
 		}
 
-		cookiesReferrerObserved = `${setCookieHeaders.length} cookie(s): ${cookieAudits.map((c) => `${c.name} (HttpOnly:${c.httpOnly}, Secure:${c.secure}, SameSite:${c.sameSite})`).join("; ")}`;
+		cookiesReferrerObserved = `${setCookieHeaders.length} cookie(s): ${cookieAudits.map((c) => `${c.name} (HttpOnly:${c.httpOnly}, Secure:${c.secure}, SameSite:${c.sameSite})`).join("; ")}; Referrer-Policy: ${referrerPolicy ?? "missing"}`;
 	} else {
-		cookiesReferrerObserved = "No Set-Cookie headers";
+		cookiesReferrerObserved = `No Set-Cookie headers; Referrer-Policy: ${referrerPolicy ?? "missing"}`;
 	}
 
 	cookiesReferrerScore = Math.max(0, cookiesReferrerScore);

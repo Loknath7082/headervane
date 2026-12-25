@@ -333,3 +333,37 @@ describe("validateUrlForSsrf — Error Code Verification", () => {
 		}
 	});
 });
+
+describe("validateUrlForSsrf — Batch A: internal/localhost hostname blocking", () => {
+	it("blocks internal/localhost hostnames and labels (*.localhost, *.internal, *.local)", () => {
+		const blocked = [
+			"https://localhost",
+			"https://app.localhost",
+			"https://test.localhost",
+			"https://internal.example",
+			"https://app.internal",
+			"https://site.internal",
+			"https://dev.local",
+			"https://test.local",
+			"https://localhost.app", // contains the sensitive "localhost" label
+			"https://LOCALHOST", // uppercase
+		];
+		for (const url of blocked) {
+			expect(validateUrlForSsrf(url).ok, `expected blocked: ${url}`).toBe(false);
+		}
+	});
+
+	it("allows valid public domains including .app TLD domains (no false positives)", () => {
+		const allowed = [
+			"https://example.app",
+			"https://myapp.app",
+			"https://foo.app",
+			"https://example.com",
+			"https://sub.example.com",
+			"https://cloudflare.com",
+		];
+		for (const url of allowed) {
+			expect(validateUrlForSsrf(url).ok, `expected allowed: ${url}`).toBe(true);
+		}
+	});
+});

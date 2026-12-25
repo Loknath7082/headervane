@@ -20,7 +20,7 @@ describe("Health Endpoint", () => {
 		expect(json).toEqual({
 			status: "ok",
 			app: "HeaderVane",
-			version: "1.0.0",
+			version: "1.2.4",
 		});
 	});
 

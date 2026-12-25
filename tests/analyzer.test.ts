@@ -1091,3 +1091,211 @@ describe("analyzeAndScore — Full Scoring Engine", () => {
 		expect(report.score).toBeLessThanOrEqual(100);
 	});
 });
+
+// ============================================================================
+// Batch A regression tests — CSP analyzer (tab/case/first-wins parsing)
+// ============================================================================
+
+describe("Batch A — CSP analyzer token & directive parsing", () => {
+	it("treats tab-separated unsafe tokens as decorative (script-src\\t'unsafe-inline')", () => {
+		const headers = createHeaders({
+			"content-security-policy":
+				"default-src 'self'; script-src\t'unsafe-inline'",
+		});
+		const result = analyzeCsp(headers);
+		expect(result.isDecorative).toBe(true);
+		expect(result.score).toBe(8);
+	});
+
+	it("treats uppercase 'Unsafe-Eval' as unsafe (case-insensitive token match)", () => {
+		const headers = createHeaders({
+			"content-security-policy":
+				"default-src 'self'; script-src 'self' 'Unsafe-Eval'",
+		});
+		const result = analyzeCsp(headers);
+		expect(result.isDecorative).toBe(true);
+		expect(result.score).toBe(8);
+	});
+
+	it("applies browser first-wins for duplicate script-src directives", () => {
+		// First script-src is strong ('self'), second is unsafe. Browsers use
+		// the first directive, so the CSP must score 25 (strong), not 8.
+		const headers = createHeaders({
+			"content-security-policy": ["script-src 'self'", "script-src 'unsafe-inline'"],
+		});
+		const result = analyzeCsp(headers);
+		expect(result.isDecorative).toBe(false);
+		expect(result.score).toBe(25);
+	});
+});
+
+// ============================================================================
+// Batch A regression tests — scoring (XCTO, cookie flags, referrer policy, penalties)
+// ============================================================================
+
+function strongHeaders(xcto?: string, referrerPolicy?: string, setCookie?: string | string[]) {
+	return createHeaders({
+		"content-type": "text/html; charset=utf-8",
+		"content-security-policy":
+			"default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+		"strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+		"x-frame-options": "DENY",
+		...(xcto === undefined ? {} : { "x-content-type-options": xcto }),
+		...(referrerPolicy === undefined ? {} : { "referrer-policy": referrerPolicy }),
+		...(setCookie === undefined ? {} : { "set-cookie": setCookie }),
+		server: "nginx",
+	});
+}
+
+describe("Batch A — X-Content-Type-Options exact nosniff", () => {
+	it("awards 10 for exact nosniff (any case)", () => {
+		const report = analyzeAndScore(
+			createMockFetchResult({ finalHeaders: strongHeaders("NOSNIFF") }),
+		);
+		const finding = report.findings.find(
+			(f) => f.title === "X-Content-Type-Options: nosniff",
+		);
+		expect(finding!.points).toBe(10);
+	});
+
+	it("awards 0 for malformed nosniff! (substring match must NOT pass)", () => {
+		const report = analyzeAndScore(
+			createMockFetchResult({ finalHeaders: strongHeaders("nosniff!") }),
+		);
+		const finding = report.findings.find(
+			(f) => f.title === "X-Content-Type-Options: nosniff",
+		);
+		expect(finding!.points).toBe(0);
+		expect(finding!.observed).toContain('Present but not "nosniff"');
+	});
+
+	it("awards 0 when X-Content-Type-Options is missing", () => {
+		const report = analyzeAndScore(
+			createMockFetchResult({ finalHeaders: strongHeaders(undefined) }),
+		);
+		const finding = report.findings.find(
+			(f) => f.title === "X-Content-Type-Options: nosniff",
+		);
+		expect(finding!.points).toBe(0);
+		expect(finding!.observed).toBe("Missing");
+	});
+});
+
+describe("Batch A — cookie flag parsing (value substring false positives)", () => {
+	it("does not treat cookie value 'secure=1' as the Secure attribute", () => {
+		const report = analyzeAndScore(
+			createMockFetchResult({
+				finalHeaders: strongHeaders(
+					"nosniff",
+					"strict-origin-when-cross-origin",
+					"secure=1; SameSite=Lax; Path=/",
+				),
+			}),
+		);
+		const cookie = report.cookies.find((c) => c.name === "secure");
+		expect(cookie).toBeDefined();
+		expect(cookie!.secure).toBe(false);
+		expect(cookie!.httpOnly).toBe(false);
+		expect(cookie!.sameSite).toBe("lax");
+	});
+
+	it("does not treat cookie value 'sid=httponly' as the HttpOnly attribute", () => {
+		const report = analyzeAndScore(
+			createMockFetchResult({
+				finalHeaders: strongHeaders(
+					"nosniff",
+					"strict-origin-when-cross-origin",
+					"sid=httponly; SameSite=Lax; Path=/",
+				),
+			}),
+		);
+		const cookie = report.cookies.find((c) => c.name === "sid");
+		expect(cookie).toBeDefined();
+		expect(cookie!.httpOnly).toBe(false);
+		expect(cookie!.secure).toBe(false);
+	});
+});
+
+describe("Batch A — Referrer-Policy parsing & penalty", () => {
+	it("penalizes empty Referrer-Policy (score 5/10, no cookies)", () => {
+		const report = analyzeAndScore(
+			createMockFetchResult({
+				finalHeaders: strongHeaders("nosniff", ""),
+			}),
+		);
+		const finding = report.findings.find(
+			(f) => f.title === "Cookies + Referrer-Policy",
+		);
+		expect(finding!.points).toBe(5);
+		expect(finding!.observed).toContain("Referrer-Policy:");
+	});
+
+	it("penalizes unknown/bogus Referrer-Policy (score 5/10, no cookies)", () => {
+		const report = analyzeAndScore(
+			createMockFetchResult({
+				finalHeaders: strongHeaders("nosniff", "bogus-policy"),
+			}),
+		);
+		const finding = report.findings.find(
+			(f) => f.title === "Cookies + Referrer-Policy",
+		);
+		expect(finding!.points).toBe(5);
+		expect(finding!.observed).toContain("Referrer-Policy: bogus-policy");
+	});
+
+	it("awards 10 for safe Referrer-Policy strict-origin (no cookies)", () => {
+		const report = analyzeAndScore(
+			createMockFetchResult({
+				finalHeaders: strongHeaders("nosniff", "strict-origin"),
+			}),
+		);
+		const finding = report.findings.find(
+			(f) => f.title === "Cookies + Referrer-Policy",
+		);
+		expect(finding!.points).toBe(10);
+	});
+
+	it("unsafe Referrer-Policy with safe cookie scores 5/10 and shows RP in observed", () => {
+		const report = analyzeAndScore(
+			createMockFetchResult({
+				finalHeaders: strongHeaders(
+					"nosniff",
+					"unsafe-url",
+					"session=abc; HttpOnly; Secure; SameSite=Lax",
+				),
+			}),
+		);
+		const finding = report.findings.find(
+			(f) => f.title === "Cookies + Referrer-Policy",
+		);
+		expect(finding!.points).toBe(5);
+		expect(finding!.observed).toContain("Referrer-Policy: unsafe-url");
+		expect(finding!.observed).toContain("session");
+	});
+});
+
+describe("Batch A — final score penalty math (scorer.ts:782)", () => {
+	it("subtracts duplicate-header penalties from the final score (does not add them)", () => {
+		const clean = createMockFetchResult({
+			finalHeaders: strongHeaders("nosniff", "strict-origin-when-cross-origin"),
+		});
+		const cleanReport = analyzeAndScore(clean);
+
+		const dupedHeaders = strongHeaders(
+			"nosniff",
+			"strict-origin-when-cross-origin",
+		);
+		// Add a duplicate Content-Security-Policy header → -10 penalty.
+		dupedHeaders.push([
+			"content-security-policy",
+			"script-src 'self'",
+		]);
+		const duped = createMockFetchResult({ finalHeaders: dupedHeaders });
+		const dupedReport = analyzeAndScore(duped);
+
+		expect(dupedReport.penalties).toBeGreaterThan(cleanReport.penalties);
+		expect(dupedReport.score).toBeLessThan(cleanReport.score);
+		// Penalties must reduce, never increase, the final score.
+		expect(dupedReport.score).toBeLessThanOrEqual(cleanReport.score);
+	});
+});

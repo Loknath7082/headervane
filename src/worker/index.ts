@@ -154,7 +154,7 @@ app.get("/api/health", (c) => {
 	return c.json({
 		status: "ok",
 		app: "HeaderVane",
-		version: "1.0.0",
+		version: "1.2.4",
 	});
 });
 
@@ -320,25 +320,23 @@ app.get("/api/scan", async (c) => {
 
 	// Check for fetch errors
 	if (fetchResult.finalStatus === 0) {
-		const lastHop = fetchResult.hops[fetchResult.hops.length - 1];
-		if (
-			fetchResult.hops.length > 0 &&
-			lastHop &&
-			lastHop.status >= 300 &&
-			lastHop.status < 400
-		) {
-			return createErrorResponse(
-				c,
-				"TOO_MANY_REDIRECTS",
-				"Too many redirects (max 6)",
-				400,
-			);
-		}
+		// Use the error code from the fetcher so GET and POST return
+		// consistent, accurate status + error codes (e.g. TIMEOUT→502 TIMEOUT,
+		// SSRF_BLOCKED→400 SSRF_BLOCKED, TOO_MANY_REDIRECTS→400).
+		const errorCode = fetchResult.errorCode || "UPSTREAM_ERROR";
+		const status =
+			errorCode === "TOO_MANY_REDIRECTS"
+				? 400
+				: errorCode === "SSRF_BLOCKED"
+					? 400
+					: 502;
 		return createErrorResponse(
 			c,
-			"UPSTREAM_ERROR",
-			"Failed to fetch target",
-			502,
+			errorCode,
+			errorCode === "TOO_MANY_REDIRECTS"
+				? "Too many redirects (max 6)"
+				: "Failed to fetch target",
+			status,
 		);
 	}
 

@@ -32,14 +32,19 @@ function parseCspHeader(headerValue: string): Record<string, string[]> {
 		const trimmed = part.trim();
 		if (!trimmed) continue;
 
-		const spaceIndex = trimmed.indexOf(" ");
-		if (spaceIndex === -1) {
+		// Split on the first whitespace run to separate the directive name
+		// from its values. Using /\s/ (not a literal space) means tab-separated
+		// directives like `script-src\t'unsafe-inline'` are parsed correctly.
+		const match = trimmed.match(/^(\S+)\s+(.*)$/);
+		if (!match) {
 			// Directive with no value (e.g., "upgrade-insecure-requests")
 			directives[trimmed.toLowerCase()] = [];
-		} else {
-			const directive = trimmed.slice(0, spaceIndex).toLowerCase();
-			const value = trimmed.slice(spaceIndex + 1).trim();
-			const values = value.split(/\s+/).filter((v) => v.length > 0);
+			continue;
+		}
+		const directive = match[1]!.toLowerCase();
+		const values = match[2]!.split(/\s+/).filter((v) => v.length > 0);
+		// Browsers use FIRST-wins for duplicate directives within a header.
+		if (!directives[directive]) {
 			directives[directive] = values;
 		}
 	}
@@ -49,13 +54,17 @@ function parseCspHeader(headerValue: string): Record<string, string[]> {
 
 function hasUnsafeScriptTokens(values: string[]): boolean {
 	return values.some((v) =>
-		UNSAFE_SCRIPT_TOKENS.includes(v as (typeof UNSAFE_SCRIPT_TOKENS)[number]),
+		UNSAFE_SCRIPT_TOKENS.includes(
+			v.toLowerCase() as (typeof UNSAFE_SCRIPT_TOKENS)[number],
+		),
 	);
 }
 
 function hasUnsafeStyleTokens(values: string[]): boolean {
 	return values.some((v) =>
-		UNSAFE_STYLE_TOKENS.includes(v as (typeof UNSAFE_STYLE_TOKENS)[number]),
+		UNSAFE_STYLE_TOKENS.includes(
+			v.toLowerCase() as (typeof UNSAFE_STYLE_TOKENS)[number],
+		),
 	);
 }
 
@@ -157,14 +166,15 @@ export function analyzeCsp(
 		maxScore: 25,
 	};
 
-	// Merge all enforced CSP directives (multiple headers = combined)
+	// Merge all enforced CSP directives (multiple headers = combined).
+	// Browsers apply FIRST-wins for duplicate directives, so the first
+	// occurrence of each directive wins across headers.
 	const mergedEnforcedDirectives: Record<string, string[]> = {};
 	for (const csp of enforced) {
 		for (const [directive, values] of Object.entries(csp.directives)) {
 			if (!mergedEnforcedDirectives[directive]) {
-				mergedEnforcedDirectives[directive] = [];
+				mergedEnforcedDirectives[directive] = [...values];
 			}
-			mergedEnforcedDirectives[directive].push(...values);
 		}
 	}
 
@@ -239,7 +249,7 @@ export function analyzeCsp(
 			isDecorative = true;
 			const unsafeFound = values.filter((v) =>
 				UNSAFE_SCRIPT_TOKENS.includes(
-					v as (typeof UNSAFE_SCRIPT_TOKENS)[number],
+					v.toLowerCase() as (typeof UNSAFE_SCRIPT_TOKENS)[number],
 				),
 			);
 			analysis.issues.push(
@@ -262,7 +272,9 @@ export function analyzeCsp(
 	const styleValues = getEffectiveValues(mergedEnforcedDirectives, "style-src");
 	if (hasUnsafeStyleTokens(styleValues)) {
 		const unsafeFound = styleValues.filter((v) =>
-			UNSAFE_STYLE_TOKENS.includes(v as (typeof UNSAFE_STYLE_TOKENS)[number]),
+			UNSAFE_STYLE_TOKENS.includes(
+				v.toLowerCase() as (typeof UNSAFE_STYLE_TOKENS)[number],
+			),
 		);
 		analysis.issues.push(
 			`CSP style-src contains unsafe tokens: ${unsafeFound.join(", ")}. Consider removing 'unsafe-inline' from styles.`,
