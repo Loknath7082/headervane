@@ -252,6 +252,10 @@ export function applyPreset(
 }
 
 function rebuildFromBaselineAndPresets(policy: CspPolicy): void {
+	// Snapshot custom origins BEFORE clearing so a preset disable / origin
+	// removal does not wipe user-added custom origins.
+	const customOriginsSnapshot = new Map(policy.customOrigins);
+
 	// Reset to baseline
 	for (const [dir, values] of Object.entries(STRICT_BASELINE)) {
 		policy.directives.set(dir as CspDirective, new Set(values));
@@ -273,8 +277,8 @@ function rebuildFromBaselineAndPresets(policy: CspPolicy): void {
 		}
 	}
 
-	// Re-apply custom origins
-	for (const [directive, origins] of policy.customOrigins) {
+	// Re-apply custom origins from the snapshot
+	for (const [directive, origins] of customOriginsSnapshot) {
 		const set = policy.directives.get(directive) ?? new Set();
 		for (const origin of origins) {
 			set.add(origin);
@@ -307,6 +311,15 @@ export interface OriginValidation {
 	error?: string;
 }
 
+/** True only for exact localhost loopback hostnames (not `localhost.evil.com`). */
+function isLocalhostHostname(hostname: string): boolean {
+	return (
+		hostname === "localhost" ||
+		hostname === "127.0.0.1" ||
+		hostname === "[::1]"
+	);
+}
+
 /** Validate a single origin value for a directive */
 export function validateOrigin(
 	directive: CspDirective,
@@ -315,12 +328,31 @@ export function validateOrigin(
 	const trimmed = value.trim();
 	if (!trimmed) return { valid: false, error: "Empty value" };
 
-	// Protocol check
-	if (
-		trimmed.startsWith("http://") &&
-		!trimmed.startsWith("http://localhost")
-	) {
-		return { valid: false, error: "Insecure http:// origin — use https://" };
+	// Reject directive/semicolon injection (e.g. "https://example.com/; script-src *").
+	// A semicolon or newline in an origin value would let an attacker inject
+	// extra CSP directives.
+	if (/[;\n\r]/.test(trimmed)) {
+		return {
+			valid: false,
+			error: "Origin must not contain semicolons or newlines",
+		};
+	}
+
+	// Protocol check — allow http:// ONLY for exact localhost hostnames (dev).
+	// A prefix match (startsWith("http://localhost")) would wrongly allow
+	// http://localhost.evil.com, so we check the parsed hostname exactly.
+	if (trimmed.startsWith("http://")) {
+		try {
+			const url = new URL(trimmed);
+			if (!isLocalhostHostname(url.hostname)) {
+				return {
+					valid: false,
+					error: "Insecure http:// origin — use https://",
+				};
+			}
+		} catch {
+			return { valid: false, error: "Invalid origin format" };
+		}
 	}
 
 	// Dangerous wildcards

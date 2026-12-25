@@ -669,3 +669,64 @@ describe("cspStudio — Integration", () => {
 		);
 	});
 });
+
+// ============================================================================
+// Batch A regression tests — cspBuilder security fixes
+// ============================================================================
+
+describe("Batch A — cspBuilder origin validation", () => {
+	it("rejects http://localhost.evil.com (prefix match must not allow subdomains)", () => {
+		expect(validateOrigin("script-src", "http://localhost.evil.com").valid).toBe(false);
+		expect(validateOrigin("script-src", "http://localhost.evil.com").error).toContain("Insecure http");
+	});
+
+	it("allows exact http://localhost for dev", () => {
+		expect(validateOrigin("script-src", "http://localhost").valid).toBe(true);
+		expect(validateOrigin("script-src", "http://localhost:3000").valid).toBe(true);
+	});
+
+	it("rejects semicolon/directive injection in origin value", () => {
+		expect(
+			validateOrigin("script-src", "https://example.com/; script-src *").valid,
+		).toBe(false);
+		expect(
+			validateOrigin("script-src", "https://example.com/; script-src *").error,
+		).toContain("semicolon");
+	});
+
+	it("rejects newline injection in origin value", () => {
+		expect(
+			validateOrigin("script-src", "https://example.com\nscript-src *").valid,
+		).toBe(false);
+	});
+});
+
+describe("Batch A — cspBuilder custom-origin survival", () => {
+	it("custom origins survive disabling a preset (applyPreset enable=false)", () => {
+		let policy = createInitialPolicy();
+		policy = addCustomOrigin(policy, "script-src", "https://custom.example.com");
+		policy = applyPreset(policy, "stripe", true);
+		policy = applyPreset(policy, "google-analytics", true);
+		expect(policy.directives.get("script-src")!).toContain("https://custom.example.com");
+
+		policy = applyPreset(policy, "stripe", false);
+		// Disabling stripe must NOT wipe the custom origin
+		expect(policy.directives.get("script-src")!).toContain("https://custom.example.com");
+		// Stripe origins should be gone
+		expect(policy.directives.get("script-src")!).not.toContain("https://js.stripe.com");
+	});
+
+	it("removing one custom origin does not wipe other custom origins", () => {
+		let policy = createInitialPolicy();
+		policy = addCustomOrigin(policy, "script-src", "https://custom-a.example.com");
+		policy = addCustomOrigin(policy, "script-src", "https://custom-b.example.com");
+		policy = addCustomOrigin(policy, "connect-src", "https://api.custom.example.com");
+
+		policy = removeCustomOrigin(policy, "script-src", "https://custom-a.example.com");
+		// custom-b must survive; custom-a removed
+		expect(policy.directives.get("script-src")!).toContain("https://custom-b.example.com");
+		expect(policy.directives.get("script-src")!).not.toContain("https://custom-a.example.com");
+		// connect-src custom origin must survive too
+		expect(policy.directives.get("connect-src")!).toContain("https://api.custom.example.com");
+	});
+});

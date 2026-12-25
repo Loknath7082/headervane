@@ -1,6 +1,6 @@
 
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { type CspPolicy, createInitialPolicy } from "../utils/cspBuilder";
 import type { PatchSuggestion } from "../utils/cspPatcher";
 import { CspBuilder } from "./CspBuilder";
@@ -11,7 +11,7 @@ export function CspStudio() {
 	const [patches, setPatches] = useState<PatchSuggestion[]>([]);
 	// patches state is used to trigger re-render when patches are ready
 	void patches;
-	const patchesAppliedRef = useRef(false);
+	const [patchesApplied, setPatchesApplied] = useState(false);
 
 	// Listen for "Apply to Builder" event from Patcher
 	useEffect(() => {
@@ -37,11 +37,11 @@ export function CspStudio() {
 			}
 
 			setPolicy(newPolicy);
-			patchesAppliedRef.current = true;
+			setPatchesApplied(true);
 
-			// Notify user
+			// Notify user — auto-clears after 3 seconds via state update
 			setTimeout(() => {
-				patchesAppliedRef.current = false;
+				setPatchesApplied(false);
 			}, 3000);
 		};
 
@@ -78,7 +78,7 @@ export function CspStudio() {
 							and patch console violations locally.
 						</p>
 					</div>
-					{patchesAppliedRef.current && (
+					{patchesApplied && (
 						<div className="badge badge-pass flex shrink-0 items-center gap-1.5 animate-pulse">
 							<svg
 								className="h-3 w-3 animate-spin"

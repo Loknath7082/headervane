@@ -187,7 +187,7 @@ export function CspBuilder({ policy, onPolicyChange }: CspBuilderProps) {
 							withArrow={false}
 							className="h-9"
 							onClick={handleCopy}
-							aria-label={copied ? "Copied to clipboard" : "Copy CSP header"}
+							aria-label={copied ? "Copied" : "Copy Header"}
 						>
 							{copied ? (
 								<>
@@ -387,7 +387,6 @@ function PresetCard({ preset, isActive, onToggle }: PresetCardProps) {
 	return (
 		<button
 			type="button"
-			role="listitem"
 			className={`card card-hover flex w-full min-w-0 flex-col gap-2.5 text-left ${
 				isActive
 					? "border-cobalt bg-blue-500/[0.08] ring-1 ring-cobalt/40 dark:bg-blue-500/[0.15]"
@@ -561,6 +560,7 @@ function DirectiveEditor({
 					className="btn btn-secondary btn-sm"
 					onClick={() => onAdd(directive)}
 					disabled={!inputValue.trim() || isInvalid}
+					aria-label={`Add origin to ${directive}`}
 				>
 					<PlusIcon className="h-3.5 w-3.5" />
 				</button>

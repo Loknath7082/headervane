@@ -462,6 +462,17 @@
     white-space: nowrap;
   }
 
+  /* Badge text contrast — ensure >= 4.5:1 for small badge text on tinted
+     backgrounds in both themes. Dark mode is set via applyTheme() as
+     data-theme="dark" or data-theme="light" (never omitted). */
+  [data-theme="light"] .badge-pass { color: #065f46; }
+  [data-theme="light"] .badge-warn { color: #92400e; }
+  [data-theme="light"] .badge-critical { color: #991b1b; }
+
+  [data-theme="dark"] .badge-pass { color: #34d399; }
+  [data-theme="dark"] .badge-warn { color: #fbbf24; }
+  [data-theme="dark"] .badge-critical { color: #f87171; }
+
   .badge-pass {
     color: var(--hv-pass);
     border-color: color-mix(in srgb, var(--hv-pass) 40%, transparent);

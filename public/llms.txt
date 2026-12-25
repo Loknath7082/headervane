@@ -6,7 +6,7 @@
 
 HeaderVane is a privacy-first, AI-native HTTP Security Header Debugger & Safe Rollout Workbench. It scans any public URL and evaluates its HTTP security headers against a transparent, 100-point rubric — providing actionable, stack-specific fix guidance for Cloudflare, Next.js, Vercel, Nginx, Apache, and Caddy.
 
-All features are 100% free. Zero logs. Zero third-party requests. SSRF-safe architecture.
+All features are 100% free. Zero logs. Self-hosted fonts (no font CDN). SSRF-safe architecture.
 
 ---
 
@@ -29,7 +29,7 @@ All features are 100% free. Zero logs. Zero third-party requests. SSRF-safe arch
 - Exports structured diff for CI gates and VAPT reports
 
 ### 4. Safe CSP Studio
-- **Interactive CSP Builder:** Curated presets (Strict, Balanced, Report-Only) with strength meter
+- **Interactive CSP Builder:** Curated presets (Strict Static / SPA, Next.js / Modern React, Stripe Checkout & Elements, Google Analytics / Tag Manager, Cloudflare Turnstile, YouTube Privacy-Enhanced Embeds) with strength meter
 - **Console Violation Patcher:** Paste browser CSP violations → get targeted patch suggestions (filters extension noise)
 - Real-time strength scoring: Strong / Moderate / Weak (Decorative CSP detection)
 
